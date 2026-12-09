@@ -65,6 +65,14 @@
     };
   }
 
+  /* ---------- admin lock: project files may live only in an admin's Drive ---------- */
+  const lc = v => String(v || '').trim().toLowerCase();
+  function admins() { return ((st.cfg && st.cfg.admins) || []).map(lc).filter(Boolean); }
+  function locked() { return admins().length > 0; }
+  function isAdmin() { return !locked() || !!(st.user && admins().includes(lc(st.user.email))); }
+  function ownerOk(m) { return !locked() || (m.owners || []).some(o => admins().includes(lc(o.emailAddress))); }
+  const NOT_ADMIN_FILE = '這個工程檔不在管理者的雲端硬碟裡，依規定不能開啟。請改用管理者建立並共用給你的工程檔。';
+
   /* ---------- merge ---------- */
   function mergeMaps(a, b) {
     const out = Object.assign({}, a);
@@ -142,7 +150,7 @@
     st.user = { email: j.user.emailAddress, name: j.user.displayName || j.user.emailAddress };
   }
   async function meta(id) {
-    const r = await call(API + '/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id,name,version,modifiedTime,trashed,capabilities(canEdit)');
+    const r = await call(API + '/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=id,name,version,modifiedTime,trashed,owners(emailAddress),capabilities(canEdit)');
     return r.json();
   }
   async function download(id) {
@@ -243,6 +251,9 @@
       setTimeout(emit, 0);
     },
     get configured() { return !!(st.cfg && st.cfg.clientId); },
+    get locked() { return locked(); },
+    get isAdmin() { return isAdmin(); },
+    admins() { return admins(); },
     get active() { return !!st.fileId; },
     status,
     onChange(fn) { st.listeners.push(fn); },
@@ -255,7 +266,10 @@
     async resume() {
       // after a reload: sync with the token kept for this tab; otherwise wait for a click on sign-in
       if (!st.fileId) return;
-      if (st.token && Date.now() < st.tokenExp) await sync();
+      if (st.token && Date.now() < st.tokenExp) {
+        if (locked()) { try { if (!ownerOk(await meta(st.fileId))) { st.error = NOT_ADMIN_FILE; emit(); return; } } catch (e) { /* checked again on next open */ } }
+        await sync();
+      }
       else { st.error = '點同步狀態，以 Google 帳號登入後繼續同步'; emit(); }
     },
     signOut() {
@@ -267,6 +281,7 @@
     async createProject(name, items) {
       await token();
       if (!st.user) await aboutMe();
+      if (!isAdmin()) throw new Error('只有管理者可以建立新工程。請管理者建立後，在雲端硬碟共用給你。');
       await flush();
       const f = await createFile('土建工作台-' + name + '.json', items || []);
       stash(); unstash(f.id);
@@ -295,6 +310,7 @@
     async openFile(id, name) {
       const m = await meta(id);
       if (m.trashed) throw new Error('這個檔案在垃圾桶中');
+      if (!ownerOk(m)) throw new Error(NOT_ADMIN_FILE);
       await download(id); // validates format
       if (st.fileId !== id) await flush();
       if (st.fileId !== id) { stash(); unstash(id); st.acct = st.user && st.user.email || ''; }
@@ -312,6 +328,7 @@
     },
     async switchTo(id) {
       if (!st.files[id] || id === st.fileId) return;
+      if (locked() && st.token && Date.now() < st.tokenExp && !ownerOk(await meta(id))) throw new Error(NOT_ADMIN_FILE);
       await flush(); stash(); unstash(id); persist(); emit();
       if (st.token && Date.now() < st.tokenExp) await sync();
       else { st.error = '點同步狀態，以 Google 帳號登入後繼續同步'; emit(); }

@@ -413,6 +413,9 @@ $('#dlg').addEventListener('close',()=>{
 $('#dform').addEventListener('submit',e=>{const b=e.submitter;$('#dlg').returnValue=b&&b.value||'';});
 
 /* ---------- projects (multiple 工程) ---------- */
+const LOCK=!!(DRV&&(CFG.admins||[]).some(x=>String(x).trim()));                 // config.js 指定了管理者：工程只能存在管理者的雲端硬碟
+const canCreate=()=>!LOCK||(S.drv&&S.drv.signedIn&&DRV.isAdmin);
+const lockMsg=()=>`工程只能建立在管理者（${DRV.admins().join('、')}）的雲端硬碟。`+(S.drv&&S.drv.signedIn?'請管理者建立後共用給你。':'管理者請先登入 Google 帳號。');
 const pmode=()=>S.mode==='drive'||(DRV&&S.drv&&(S.drv.fileId||S.drv.signedIn))?'drive':S.mode==='cloud'?'cloud':'local';
 function projList(){
   const m=pmode();
@@ -431,7 +434,7 @@ function switchProj(id){const m=pmode();chkOpen=null;
   S.pid=id;lsSet('ctw-pid',id);S.items=lsGet(lsKey(id),[]);
   if(m==='cloud')cloudSub();
   render();toast('已切換到「'+cfg().name+'」')}
-async function newProj(name){const m=pmode();const c={id:'cfg',mod:'cfg',name,ts:Date.now(),by:S.me||''};
+async function newProj(name){if(!canCreate())return toast(lockMsg());const m=pmode();const c={id:'cfg',mod:'cfg',name,ts:Date.now(),by:S.me||''};
   if(m==='drive'){if(!S.drv.signedIn)return toast('請先登入 Google 帳號');return drvDo(()=>DRV.createProject(name,[c]),'已在雲端硬碟建立新工程')}
   const id=uid('p');
   if(m==='local'){const l=lsGet('ctw-projects',[]);if(!l.some(x=>x.id==='main'))l.unshift({id:'main',name:cfg().name});l.push({id,name});lsSet('ctw-projects',l)}
@@ -445,7 +448,7 @@ function projDialog(){
   <div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pn">目前工程名稱<input id="pn" value="${esc(cfg().name)}" required></label><button class="btn" value="proj">儲存名稱</button></div>
   <h2 style="margin-top:18px">切換工程（${act.length}）</h2>${act.map(row).join('')}
   ${arch.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer;min-height:36px">已封存（${arch.length}）</summary>${arch.map(row).join('')}</details>`:''}
-  <h2 style="margin-top:18px">新增工程</h2><div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pnew">工程名稱<input id="pnew" placeholder="例如：2#樓 主體結構"></label><button type="button" class="btn pri" data-act="pjnew">建立</button></div>
+  ${!canCreate()?`<h2 style="margin-top:18px">新增工程</h2><p class="hint">${esc(lockMsg())}</p>`:`<h2 style="margin-top:18px">新增工程</h2><div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pnew">工程名稱<input id="pnew" placeholder="例如：2#樓 主體結構"></label><button type="button" class="btn pri" data-act="pjnew">建立</button></div>`}
   <p class="hint">${m==='drive'?'每個工程是雲端硬碟裡的一個資料檔，建立後在雲端硬碟共用給同事即可。'+(S.drv&&S.drv.signedIn?'':'建立前請先登入 Google 帳號。'):m==='cloud'?'所有工程都和團隊共用；封存只是從清單隱藏，資料不會刪除。':'工程存在這台裝置的瀏覽器裡；要和團隊共用，請設定雲端同步。'}</p>
   ${m==='drive'?'<div class="row"><button type="button" class="btn" data-act="gpick">開啟同事共用的工程檔</button></div>':''}`;
   editing=null;if(!$('#dlg').open)$('#dlg').showModal()}
@@ -458,7 +461,7 @@ function syncDialog(){
   else if(!DRV)h=`<p>尚未設定 Google 雲端硬碟。請在 <code>config.js</code> 填入 OAuth 用戶端 ID（步驟見 README）。在此之前資料只存在這台裝置的瀏覽器裡。</p>`;
   else if(!d.signedIn&&!d.fileId)h=`<p>用 Google 帳號登入後，項目資料會存成雲端硬碟裡的一個檔案，把檔案共用給同事（編輯者）就能一起用。</p><div class="row"><button type="button" class="btn pri" data-act="gin">以 Google 帳號登入</button></div>`;
   else if(!d.fileId)h=`<p>已登入：<b>${esc(d.user&&d.user.name)}</b>（${esc(d.user&&d.user.email)}）</p>
-    <div class="row"><button type="button" class="btn pri" data-act="gnew">用目前資料建立新項目檔</button><button type="button" class="btn" data-act="gpick">開啟團隊資料檔</button></div>
+    <div class="row">${canCreate()?'<button type="button" class="btn pri" data-act="gnew">用目前資料建立新項目檔</button>':''}<button type="button" class="btn ${canCreate()?'':'pri'}" data-act="gpick">開啟團隊資料檔</button></div>${canCreate()?'':`<p class="hint">${esc(lockMsg())}</p>`}
     <label class="f" for="glink" style="margin-top:14px">或貼上資料檔連結<input id="glink" placeholder="https://drive.google.com/file/d/…"></label>
     <div class="row"><button type="button" class="btn sm" data-act="glink">開啟連結</button><button type="button" class="btn sm" data-act="gout">登出</button></div>
     <p class="hint">開啟團隊資料檔後，畫面會換成該檔案的資料；這台裝置目前的資料不會上傳，需要的話先匯出 JSON 再匯入。</p>`;
@@ -469,7 +472,7 @@ function syncDialog(){
     <div class="row">${d.signedIn?'<button type="button" class="btn pri" data-act="gsync">立即同步</button>':'<button type="button" class="btn pri" data-act="gin">重新登入</button>'}<button type="button" class="btn" data-act="proj">切換工程</button>${d.signedIn?'<button type="button" class="btn" data-act="gout">登出</button>':''}</div>
     <p class="hint">在雲端硬碟中把這個檔案共用給同事並設為「編輯者」，同事在工作台登入後用「開啟團隊資料檔」選它即可。</p>`;
   $('#dform').innerHTML=`<header><h2>資料與同步</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><div class="sync">${h}
-  <h2 style="margin-top:18px">備份與搬移</h2><div class="row"><button type="button" class="btn" data-act="jexp">匯出整個項目 JSON</button><label class="btn" for="jimp">匯入 JSON<input id="jimp" type="file" accept=".json,application/json" hidden></label></div>
+  <h2 style="margin-top:18px">備份與搬移</h2><div class="row">${!LOCK||canCreate()?'<button type="button" class="btn" data-act="jexp">匯出整個項目 JSON</button>':''}<label class="btn" for="jimp">匯入 JSON<input id="jimp" type="file" accept=".json,application/json" hidden></label></div>
   ${instEvt?'<div class="row"><button type="button" class="btn" data-act="pwa">安裝為 App</button></div>':''}</div>`;
   editing=null;if(!$('#dlg').open)$('#dlg').showModal();
 }
@@ -776,9 +779,11 @@ document.addEventListener('click',e=>{
   if(a==='gin')return drvDo(()=>DRV.signIn(),'已登入');
   if(a==='gout'){DRV.signOut();return syncDialog()}
   if(a==='gsync')return drvDo(()=>DRV.syncNow());
+  if(a==='gnew'&&!canCreate())return toast(lockMsg());
   if(a==='gnew')return drvDo(()=>DRV.createProject(cfg().name,S.items.map(x=>Object.assign({},x))),'已在雲端硬碟建立項目資料檔');
   if(a==='gpick')return drvDo(async()=>{$('#dlg').close('cancel');await DRV.pickProject()},'已開啟團隊資料檔');
   if(a==='glink'){const id=DRV.fileIdFromLink($('#glink').value);if(!id)return toast('看不懂這個連結');return drvDo(()=>DRV.openFile(id),'已開啟資料檔')}
+  if(a==='jexp'&&LOCK&&!canCreate())return toast('只有管理者可以匯出整個工程');
   if(a==='jexp')return saveFile(`土建工作台_${cfg().name}_${today()}.json`,JSON.stringify({app:'ctw',v:1,exportedAt:new Date().toISOString(),items:S.items},null,1));
   if(a==='pwa'){if(instEvt){instEvt.prompt();instEvt=null}return}
   if(a==='add')return openEdit(d.m);
