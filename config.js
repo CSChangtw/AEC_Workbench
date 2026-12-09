@@ -2,7 +2,7 @@
  * 這三個值不是密碼，可以放在公開的 GitHub 上；請在 Google Cloud 把用戶端 ID 和 API 金鑰限制在你的網址。 */
 window.CTW_CONFIG = {
   clientId: '97954243232-6rdcplebugqsm1f2in4htg4dm2oorra9.apps.googleusercontent.com',   // OAuth 2.0 用戶端 ID，例如 123456789012-abc.apps.googleusercontent.com
-  apiKey: '',     // API 金鑰（供「開啟團隊資料檔」的檔案選擇器使用）
+  apiKey: 'AIzaSyD0fTahrfyiDmuaouWJyo0lnJijioLb37M',     // API 金鑰（供「開啟團隊資料檔」的檔案選擇器使用）
   appId: '97954243232',      // Google Cloud 專案編號（純數字）
   pollSeconds: 20 // 每幾秒檢查一次雲端資料是否有更新
 };
