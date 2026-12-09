@@ -6,5 +6,5 @@ window.CTW_CONFIG = {
   appId: '97954243232',      // Google Cloud 專案編號（純數字）
   pollSeconds: 20, // 每幾秒檢查一次雲端資料是否有更新
   // 管理者帳號：填了之後，工程只能建立、存放在這些帳號的雲端硬碟；其他人只能開啟管理者共用給他們的工程。留空 [] 則不限制。
-  admins: []
+  admins: ['cschang2112@gmail.com', 'cschangtw@gmail.com']
 };
