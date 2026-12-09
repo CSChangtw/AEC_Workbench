@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>土建工程師工作台</title>
+<meta name="claude:search" content="土建工程師的日常工作台：工程量估算與復核、驗收清單生成、現場問題追蹤、進度熱力表、節點交付、分區任務、施工日誌、會議紀要、工程資料與 BIM 模型登記。輸入柱網、層高與混凝土等級即時算出混凝土、鋼筋與模板用量，鋼筋可按直徑規格分類，並有構件鋼筋翻樣明細，可匯出 CSV。電腦上為側邊欄應用，手機上為底部導航，團隊成員共用同一份項目資料（Claude.ai 或 Google 雲端硬碟）並同步，顯示誰最後修改，類似施工管理 App 或工地管理系統。">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e2560b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for site engineers: dense, exact, calm
+   IDEA a site office clipboard + structural drawing: concrete grey sheet, safety-orange marks, blueprint-blue linework
+   PICTURE the live column-grid plan drawn to scale beside the big concrete/rebar result
+   COLOUR white sheet, concrete sidebar, ink, safety orange accent, blueprint blue for drawings and charts
+   TYPE Noto Sans TC 900 for titles + Noto Sans TC text, Barlow for figures
+   LAYOUT laptop: sidebar + workspace; 720px: narrow sidebar of icons; phone: top bar, content, bottom nav */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121416);--side:light-dark(#ecebe6,#1b1d1f);--ink:light-dark(#1b1c1e,#ecebe6);--mute:light-dark(#62625d,#a3a39c);
+--line:light-dark(#dddcd5,#2f3235);--soft:light-dark(#f5f4f0,#1a1c1e);--or:light-dark(#e2560b,#ff7a33);--orS:light-dark(#fde9dd,#3a2214);
+--bl:light-dark(#1c5fd4,#6fa2ff);--blS:light-dark(#e3ecfc,#17253d);--ok:light-dark(#12805c,#4cc99a);--okS:light-dark(#dff3ea,#14302a);--bad:light-dark(#c4320a,#ff8a65);--badS:light-dark(#fde3da,#3b1a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.num,.big{font-family:Barlow,"Noto Sans TC",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100%}
+.side{background:var(--side);padding:18px 12px;position:sticky;top:0;height:100vh;height:100dvh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 14px}
+.brand svg{flex:none}
+.brand b{display:block;font-size:17px;line-height:1.2}
+.brand small{color:var(--mute);font-size:13px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:start;font-size:15px}
+.nav:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
+.nav[aria-current=page]{background:var(--bg);color:var(--or);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.nav svg,.bn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.side .grow{flex:1}
+.proj{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;text-align:start;cursor:pointer;margin-top:10px}
+.proj small{display:block;color:var(--mute);font-size:13px}
+main{padding:20px max(3vw,16px) 48px;max-width:1280px;width:100%}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.crumb{color:var(--mute);font-size:14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.pill.on i{background:var(--ok)}
+.pill.warn i{background:var(--or)}
+button.pill{cursor:pointer;min-height:36px;font:inherit;font-size:13px;color:var(--ink)}
+.sync dl{margin:0 0 12px}
+.sync .row{margin-top:10px}
+.sync .err{color:var(--bad);font-size:14px;margin:8px 0}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;letter-spacing:-.02em;margin:0 0 4px;font-weight:900;text-wrap:balance}
+h2{font-size:19px;margin:0;font-weight:700}
+.lede{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{justify-content:space-between}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px}
+.btn:focus-visible,.nav:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible,tr[data-edit]:focus-visible{outline:3px solid color-mix(in srgb,var(--or) 60%,transparent);outline-offset:1px}
+.chip{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.panel+.panel,.panel+.grid2,.grid2+.panel,.tiles+.panel,.tiles+.grid2{margin-top:16px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:16px}
+.tile{border-radius:12px;padding:14px 16px;background:var(--soft);border:1px solid var(--line)}
+.tile small{color:var(--mute);font-size:14px;display:block}
+.tile .big{font-size:32px;font-weight:700;line-height:1.15}
+.tile .big u{text-decoration:none;font-size:15px;font-weight:500;margin-left:4px;font-family:"Noto Sans TC"}
+.tile.or{background:var(--orS);border-color:transparent}.tile.or .big{color:var(--or)}
+.tile.bl{background:var(--blS);border-color:transparent}.tile.bl .big{color:var(--bl)}
+.tile.ok{background:var(--okS);border-color:transparent}.tile.ok .big{color:var(--ok)}
+.tile.bad{background:var(--badS);border-color:transparent}.tile.bad .big{color:var(--bad)}
+label.f{display:block;font-size:14px;color:var(--mute)}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:4px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:16px;color:var(--ink)}
+label.f textarea{min-height:92px;resize:vertical}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form .w{grid-column:1/-1}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:500;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:Barlow,sans-serif;font-variant-numeric:tabular-nums}
+tr[data-edit]{cursor:pointer}
+tr[data-edit]:hover td{background:var(--soft)}
+.nw{white-space:nowrap}
+.tag{display:inline-block;font-size:13px;padding:1px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
+.tag.ok{background:var(--okS);color:var(--ok);border-color:transparent}
+.tag.bad{background:var(--badS);color:var(--bad);border-color:transparent}
+.tag.mid{background:var(--blS);color:var(--bl);border-color:transparent}
+.tag.or{background:var(--orS);color:var(--or);border-color:transparent}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;min-width:60px}
+.bar i{display:block;height:100%;background:var(--bl);border-radius:9px}
+.prog{display:flex;align-items:center;gap:8px}
+.prog .bar{flex:1}
+.sample{font-size:13px;color:var(--mute);margin:8px 0 0}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+/* quantity calculator */
+.calc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
+.calc .form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.res{display:grid;gap:12px}
+.hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hero div{padding:12px 14px;border-radius:10px;background:var(--soft)}
+.hero div:first-child{background:var(--orS)}
+.hero small{display:block;color:var(--mute);font-size:14px}
+.hero b{font-family:Barlow,sans-serif;font-size:clamp(24px,4.4vw,44px);line-height:1.1;font-weight:700}
+.hero div:first-child b{color:var(--or)}
+.hero u{text-decoration:none;font-size:15px;margin-left:4px;font-weight:500}
+.fig{position:relative;min-height:300px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Barlow,"Noto Sans TC",sans-serif;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.hint{font-size:14px;color:var(--mute)}
+.hint b{color:var(--ink)}
+/* heatmap */
+.heat td.cell{text-align:center;font-family:Barlow,sans-serif;font-weight:600;cursor:pointer;border:2px solid var(--bg);border-radius:6px}
+/* checklist */
+.ck{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ck .seg{display:flex;gap:4px}
+.ck .seg button{min-height:40px;min-width:56px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.ck .seg button[aria-pressed=true].ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.ck .seg button[aria-pressed=true].ng{background:var(--bad);border-color:var(--bad);color:#fff}
+.ck input{grid-column:1/-1;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);font-size:16px}
+/* process */
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.steps button{flex:1 1 9em;min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-align:start;padding:6px 12px;font-size:14px}
+.steps button b{display:block;font-family:Barlow;font-size:13px;color:var(--mute)}
+.steps button[aria-pressed=true]{border-color:var(--or);background:var(--orS)}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+/* bars list */
+.hb{display:grid;grid-template-columns:6.5em minmax(0,1fr) 2.5em;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.hb .bar{height:14px}
+.hb .bar i{background:var(--or)}
+.bars input,.bars select{min-height:38px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--bg);font-size:16px;width:5.5em;text-align:right;font-family:Barlow,sans-serif}
+.bars select{width:5em;text-align:left}
+.bars td.x button{min-height:36px;min-width:36px;border:0;background:none;color:var(--mute);cursor:pointer;font-size:18px}
+details.sp summary{cursor:pointer;color:var(--bl);font-size:14px;min-height:36px;display:flex;align-items:center}
+.sp input{width:4em;min-height:36px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:var(--bg);font-size:16px;text-align:right}
+pre.rep{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:14px;font:14px/1.6 "Noto Sans TC",sans-serif;max-height:320px;overflow:auto;margin:10px 0 0}
+/* dialog, toast */
+dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
+dialog::backdrop{background:rgb(0 0 0/.4)}
+dialog form{padding:20px}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100vw - 32px)}
+.toast.show{display:flex}
+.toast button{background:none;border:0;color:var(--or);font-weight:700;cursor:pointer;min-height:36px}
+.bnav{display:none}
+[hidden]{display:none!important}
+body.ro [data-act=add],body.ro [data-act=addlog],body.ro [data-act=ckgen],body.ro [data-act=qsave],body.ro [data-act=ssave],body.ro [data-act=del],body.ro [data-act=ckdel],body.ro [data-act=ckiss]{display:none}
+.grid2>.panel{margin-top:0!important}
+.sheet{display:none}
+@media(min-width:900px){.toast{bottom:24px}}
+@media(max-width:1100px){.calc{grid-template-columns:minmax(0,1fr)}.calc .res{order:-1}}
+@media(max-width:899px){
+.app{grid-template-columns:minmax(0,1fr)}
+.side{display:none}
+main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--side);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+.bn{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;cursor:pointer;color:var(--mute)}
+.bn[aria-current=page]{color:var(--or);font-weight:700}
+.sheet.open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:fixed;left:8px;right:8px;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:21;box-shadow:0 10px 40px rgb(0 0 0/.25)}
+.sheet .nav{flex-direction:column;justify-content:center;min-height:70px;font-size:13px;gap:4px;text-align:center}
+.grid2{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:600px){
+.form,.calc .form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+table{font-size:14px}th,td{padding:7px 5px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:end}.stack td::before{content:attr(data-l);color:var(--mute);text-align:start;flex:none}.stack td:empty{display:none}
+.stack td .prog{flex:1;max-width:60%}
+.panel{padding:14px}
+.hero div{padding:10px}.hero u{font-size:13px}
+.fig{min-height:240px}
+}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="模組">
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="12" width="30" height="20" rx="2" fill="var(--or)"/><path d="M7 12V4h20v8" fill="none" stroke="var(--ink)" stroke-width="2.4"/><path d="M8 18h6v8H8zM20 18h6v8h-6z" fill="#fff"/></svg><div><b>土建工作台</b><small>工程師日常工具</small></div></div>
+    <nav id="nav"></nav>
+    <div class="grow"></div>
+    <button class="proj" data-act="proj"><small>目前項目</small><span id="projName">濱江新城 A 區一期</span></button>
+    <button class="btn sm" id="installBtn" hidden style="margin-top:8px">安裝為桌面應用</button>
+  </aside>
+  <main id="main" tabindex="-1"><p class="lede">載入中…</p></main>
+</div>
+<nav class="bnav" id="bnav" aria-label="主要模組"></nav>
+<div class="sheet" id="sheet" aria-label="更多模組"></div>
+<dialog id="dlg"><form method="dialog" id="dform"></form></dialog>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="tundo" hidden>復原</button></div>
+
+<script src="config.js"></script>
+<script src="drive.js"></script>
+<script>
+{
+/* ---------- utilities ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2=n=>String(n).padStart(2,'0');
+const dstr=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>dstr(new Date());
+const dAdd=k=>{const d=new Date();d.setDate(d.getDate()+k);return dstr(d)};
+const nowStr=()=>{const d=new Date();return dstr(d)+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
+const uid=m=>m+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fx=(v,d=2)=>Number(v).toLocaleString('zh-TW',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+
+/* ---------- icons ---------- */
+const IC={
+home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+qty:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h0M8 15h2M12 15h2M8 18h6"/>',
+chk:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 12l2 2 4-4"/>',
+iss:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+prog:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+proc:'<path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/>',
+node:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
+task:'<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+log:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M4 9h16M9 2v4M15 2v4M8 13h8M8 17h5"/>',
+mtg:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
+docs:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+bim:'<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+
+/* ---------- module definitions ---------- */
+const ZONES=['全部區段','主體結構','二次結構','裝飾裝修','機電安裝','室外工程'];
+const BLD=['1#樓','2#樓','3#樓','4#樓','5#樓'];
+const M={
+ docs:{t:'工程資料',d:'圖紙、技術文件、驗收資料與變更記錄集中登記，版本可追溯。',flt:'kind',
+  f:[{k:'name',l:'資料名稱',w:1,req:1},{k:'ver',l:'版本'},{k:'zone',l:'施工區段',o:ZONES},{k:'kind',l:'資料類型',o:['圖紙','技術文件','驗收資料','變更文件','過程記錄']},{k:'date',l:'更新日期',t:'date'},{k:'note',l:'備註',t:'area',w:1}],
+  cols:['name','ver','zone','kind','date']},
+ iss:{t:'現場問題',d:'記錄現場發現的問題，追蹤整改，一鍵生成週報。',flt:'status',
+  f:[{k:'desc',l:'問題描述',w:1,req:1},{k:'type',l:'問題類型',o:['臨邊防護','成品保護','資料缺項','洞口封堵','質量缺陷','其他']},{k:'loc',l:'位置'},{k:'found',l:'發現日期',t:'date'},{k:'due',l:'整改期限',t:'date'},{k:'owner',l:'責任班組'},{k:'status',l:'狀態',o:['待整改','整改中','已關閉']},{k:'note',l:'處理進展',t:'area',w:1}],
+  cols:['desc','type','loc','due','status']},
+ node:{t:'節點交付',d:'關鍵施工節點的計劃、完成、驗收與移交。',flt:'status',
+  f:[{k:'name',l:'節點名稱',w:1,req:1},{k:'owner',l:'責任班組'},{k:'plan',l:'計劃交付',t:'date'},{k:'done',l:'已完成項',t:'number'},{k:'total',l:'總項數',t:'number'},{k:'status',l:'狀態',o:['未開始','進行中','已交付']},{k:'note',l:'說明',t:'area',w:1}],
+  cols:['name','owner','plan','%','status']},
+ task:{t:'分區任務',d:'以區段為單位分解施工任務，跟蹤執行、驗收與整改。',flt:'status',
+  f:[{k:'name',l:'工序',w:1,req:1},{k:'zone',l:'區段',o:['A區','B區','C區','D區']},{k:'bldg',l:'樓棟',o:BLD},{k:'crew',l:'責任班組'},{k:'done',l:'已完成',t:'number'},{k:'total',l:'總量',t:'number'},{k:'due',l:'完成期限',t:'date'},{k:'status',l:'狀態',o:['待開始','進行中','待驗收','已完成']}],
+  cols:['name','zone','crew','%','due','status']},
+ log:{t:'施工日誌',d:'每日天氣、出勤、施工內容與質量安全情況。',flt:'weather',
+  f:[{k:'date',l:'日期',t:'date',req:1},{k:'weather',l:'天氣',o:['晴','多雲','陰','小雨','大雨']},{k:'temp',l:'氣溫 (°C)'},{k:'crew',l:'出勤人數',t:'number'},{k:'work',l:'今日施工內容',t:'area',w:1},{k:'mat',l:'材料進場',t:'area',w:1},{k:'qa',l:'質量安全情況',t:'area',w:1},{k:'next',l:'明日計劃',t:'area',w:1}],
+  cols:['date','weather','crew','work']},
+ mtg:{t:'會議紀要',d:'例會與專題會的決議和待辦，待辦每行一項。',flt:'kind',
+  f:[{k:'date',l:'日期',t:'date',req:1},{k:'kind',l:'會議類型',o:['監理例會','生產例會','專題會','技術交底']},{k:'title',l:'議題',w:1,req:1},{k:'who',l:'參會單位',w:1},{k:'dec',l:'決議事項',t:'area',w:1},{k:'act',l:'待辦（每行一項）',t:'area',w:1},{k:'owner',l:'記錄人'}],
+  cols:['date','kind','title','act']},
+ bim:{t:'BIM 模型',d:'專業模型登記、版本與碰撞點跟蹤。模型本體在 BIM 軟體中開啟。',flt:'disc',
+  f:[{k:'name',l:'模型檔名',w:1,req:1},{k:'disc',l:'專業',o:['土建結構','建築','機電綜合','預留預埋']},{k:'ver',l:'版本'},{k:'size',l:'大小'},{k:'clash',l:'碰撞點',t:'number'},{k:'date',l:'更新日期',t:'date'},{k:'note',l:'說明',t:'area',w:1}],
+  cols:['name','disc','ver','clash','date']},
+ qty:{t:'復核記錄',flt:'status',
+  f:[{k:'name',l:'構件 / 範圍',w:1,req:1},{k:'kind',l:'類型',o:['整體估算','梁','柱','板','牆']},{k:'params',l:'計算參數',w:1},{k:'conc',l:'混凝土 (m³)',t:'number'},{k:'rebar',l:'鋼筋 (t)',t:'number'},{k:'form',l:'模板 (m²)',t:'number'},{k:'date',l:'記錄日期',t:'date'},{k:'status',l:'復核狀態',o:['一致','需核對']}],
+  cols:['name','params','conc','rebar','date','status']}
+};
+const VIEWS=[['home','項目總覽'],['qty','工程量復核'],['chk','驗收清單'],['iss','現場問題'],['prog','進度看板'],['node','節點交付'],['task','分區任務'],['log','施工日誌'],['mtg','會議紀要'],['proc','施工工序'],['docs','工程資料'],['bim','BIM 模型']];
+const BN=['home','qty','chk','iss'];
+
+/* ---------- sample data (shown until the first real entry of a module) ---------- */
+const SAMPLE={
+ docs:[{name:'結構施工圖',ver:'V3.2',zone:'主體結構',kind:'圖紙',date:dAdd(-1)},{name:'圖紙會審紀要',ver:'V1.1',zone:'主體結構',kind:'技術文件',date:dAdd(-2)},{name:'材料進場驗收單',ver:'V2.0',zone:'裝飾裝修',kind:'驗收資料',date:dAdd(-3)},{name:'設計變更通知 012',ver:'V2.1',zone:'二次結構',kind:'變更文件',date:dAdd(-5)},{name:'測量復核記錄',ver:'V1.4',zone:'主體結構',kind:'過程記錄',date:dAdd(-6)}],
+ iss:[{desc:'護欄缺失（樓梯臨邊）',type:'臨邊防護',loc:'2#樓 6F',found:dAdd(-6),due:dAdd(2),owner:'架子班組',status:'待整改',note:'已安排補設，計劃兩日內完成'},{desc:'材料堆放佔道（東側通道）',type:'成品保護',loc:'東側通道',found:dAdd(-5),due:dAdd(-2),owner:'土建班組',status:'已關閉',note:'已清理並恢復通行'},{desc:'樓板洞口蓋板未固定',type:'洞口封堵',loc:'1#樓 5F',found:dAdd(-4),due:dAdd(-1),owner:'木工班組',status:'整改中',note:'已督促，需加釘固定'},{desc:'隱蔽驗收照片缺項（鋼筋綁紮）',type:'資料缺項',loc:'3#樓 4F',found:dAdd(-3),due:dAdd(3),owner:'資料員',status:'待整改'},{desc:'柱根部爛根約 30cm',type:'質量缺陷',loc:'1#樓 4F KZ3',found:dAdd(-2),due:dAdd(5),owner:'混凝土班組',status:'整改中'}],
+ node:[{name:'測量復核',owner:'測量組',plan:dAdd(-10),done:12,total:12,status:'已交付'},{name:'鋼筋隱蔽',owner:'鋼筋班組',plan:dAdd(-4),done:28,total:28,status:'已交付'},{name:'模板驗收',owner:'模板班組',plan:dAdd(-2),done:26,total:26,status:'已交付'},{name:'預留預埋',owner:'機電班組',plan:dAdd(3),done:43,total:48,status:'進行中'},{name:'實體檢測',owner:'試驗員',plan:dAdd(6),done:15,total:16,status:'進行中'},{name:'資料移交',owner:'資料員',plan:dAdd(12),done:10,total:12,status:'未開始'}],
+ task:[{name:'框架梁鋼筋綁紮',zone:'A區',bldg:'1#樓',crew:'鋼筋班組',done:28,total:28,due:dAdd(-1),status:'已完成'},{name:'混凝土澆築（梁板）',zone:'A區',bldg:'2#樓',crew:'混凝土班組',done:18,total:20,due:dAdd(1),status:'進行中'},{name:'砌體施工（內牆）',zone:'B區',bldg:'4#樓',crew:'砌築班組',done:6,total:12,due:dAdd(-2),status:'進行中'},{name:'給排水管道安裝',zone:'B區',bldg:'5#樓',crew:'機電班組',done:22,total:24,due:dAdd(2),status:'待驗收'}],
+ log:[{date:dAdd(-1),weather:'多雲',temp:'14–21',crew:86,work:'1#樓 5F 梁板鋼筋綁紮完成 80%；2#樓 4F 混凝土澆築 C30 約 186 m³。',mat:'HRB400 Φ20 鋼筋 32 t 進場，已見證取樣。',qa:'4F 臨邊防護巡查 2 處整改。',next:'1#樓 5F 隱蔽驗收；2#樓 4F 養護。'}],
+ mtg:[{date:dAdd(-3),kind:'監理例會',title:'第 18 次監理例會',who:'建設、監理、總包、機電分包',dec:'1#樓 5F 隱蔽驗收安排於週四上午。\n砌體頂部斜砌須間隔 14 天。',act:'補齊 3#樓 4F 隱蔽影像資料\n提交 6F 模板支撐專項方案復核\n機電套管位置複測',owner:'技術員'}],
+ bim:[{name:'綜合樓_結構模型.rvt',disc:'土建結構',ver:'V5',size:'1.92 GB',clash:4,date:dAdd(-2)},{name:'綜合樓_機電深化模型.rvt',disc:'機電綜合',ver:'V3',size:'2.86 GB',clash:12,date:dAdd(-1)},{name:'地下室_預留預埋模型.rvt',disc:'預留預埋',ver:'V2',size:'865 MB',clash:3,date:dAdd(-3)}],
+ qty:[{name:'梁 B1',kind:'梁',params:'L=6.00 b=0.30 h=0.55',conc:0.99,rebar:0.158,form:7.80,date:dAdd(-2),status:'一致'},{name:'柱 KZ2',kind:'柱',params:'a=0.60 b=0.60 H=3.60',conc:1.30,rebar:0.233,form:8.64,date:dAdd(-2),status:'一致'},{name:'樓板 LB3',kind:'板',params:'L=5.40 B=4.20 t=0.12',conc:2.72,rebar:0.245,form:22.68,date:dAdd(-3),status:'需核對'}],
+ chk:[]
+};
+for(const k in SAMPLE)SAMPLE[k].forEach((r,i)=>{r.id='s'+k+i;r.mod=k;r.sample=1});
+
+/* ---------- store: cloud db when available, local otherwise ---------- */
+const LS='ctw-items-v1';
+const S={items:[],mode:'local',col:null,me:null,ro:false,user:null,names:{},pending:false,drv:null};
+const IN_CLAUDE=!!window.claude||/claude/i.test(location.hostname);
+const CFG=window.CTW_CONFIG||{};
+const DRV=(!IN_CLAUDE&&window.CTWDrive&&CFG.clientId)?window.CTWDrive:null;
+try{S.items=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S.items))}catch(e){}};
+const clean=o=>{const r={};for(const k in o)if(k!=='id'&&k!=='sample')r[k]=o[k];return r};
+const putRaw=it=>{const i=S.items.findIndex(x=>x.id===it.id);if(i<0)S.items.push(it);else S.items[i]=it;saveLocal();
+  if(S.col)S.col.doc(it.id).set(clean(it)).catch(()=>toast('雲端儲存失敗，已存於本機'));
+  if(DRV&&DRV.active){const c=clean(it);c.id=it.id;DRV.put(c)}};
+const put=it=>{if(S.ro){toast('你目前只有檢視權限，請項目負責人把你設為貢獻者');return}it.ts=Date.now();if(S.me)it.by=S.me;if(S.mode==='drive'&&S.drv&&S.drv.user)it.byName=S.drv.user.name;putRaw(it)};
+const del=id=>{if(S.ro){toast('你目前只有檢視權限');return}S.items=S.items.filter(x=>x.id!==id);saveLocal();if(S.col)S.col.doc(id).delete().catch(()=>{});if(DRV&&DRV.active)DRV.del(id)};
+const real=m=>S.items.filter(x=>x.mod===m);
+const list=m=>{const r=real(m);return r.length?r:(SAMPLE[m]||[])};
+const isSample=m=>!real(m).length&&(SAMPLE[m]||[]).length>0;
+const getOne=id=>S.items.find(x=>x.id===id);
+const cfg=()=>getOne('cfg')||{id:'cfg',mod:'cfg',name:'濱江新城 A 區一期'};
+
+/* ---------- toast ---------- */
+let tT,undoFn=null;
+function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),undo?6000:2600)}
+$('#tundo').onclick=()=>{if(undoFn)undoFn();$('#toast').classList.remove('show')};
+
+/* ---------- export ---------- */
+let dl=null;
+async function saveFile(name,text){
+  if(dl){try{await dl.save({filename:name,data:'﻿'+text});toast('已匯出 '+name);return}catch(e){if(e&&e.code==='declined')return}}
+  if(!IN_CLAUDE){try{const u=URL.createObjectURL(new Blob(['\ufeff'+text],{type:/\.json$/.test(name)?'application/json':'text/csv'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('已下載 '+name);return}catch(e){}}
+  try{await navigator.clipboard.writeText(text);toast('此處無法下載，已複製內容，可貼到 Excel')}catch(e){toast('無法匯出')}
+}
+const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+
+/* ---------- chrome / nav ---------- */
+let view='home';
+function renderNav(){
+  $('#nav').innerHTML=VIEWS.map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
+  $('#bnav').innerHTML=BN.map(k=>`<button class="bn" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${VIEWS.find(v=>v[0]===k)[1].replace('工程量復核','工程量').replace('項目總覽','總覽')}</button>`).join('')+`<button class="bn" data-act="more" ${BN.includes(view)?'':'aria-current="page"'}>${svgI('more')}更多</button>`;
+  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
+  $('#projName').textContent=cfg().name;
+}
+const hm=ts=>{const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())};
+function syncPill(){let c='',t='本機儲存・設定同步';
+  if(S.mode==='cloud'){c='on';t=S.ro?'團隊共用・唯讀':'團隊共用・即時同步'}
+  else if(DRV){const d=S.drv||{};
+    if(!d.fileId)t=d.signedIn?'雲端硬碟・選擇資料檔':'雲端硬碟・未連接';
+    else if(d.error){c='warn';t='雲端硬碟・'+(d.signedIn?'同步出錯':'需重新登入')}
+    else if(d.busy){c='on';t='雲端硬碟・同步中…'}
+    else if(d.pending){c='warn';t=`雲端硬碟・${d.pending} 筆待上傳`}
+    else{c='on';t='雲端硬碟・已同步 '+(d.lastSync?hm(d.lastSync):'')}}
+  return `<button class="pill ${c}" data-act="sync"><i></i>${esc(t)}</button>`}
+const who=id=>id?(S.names[id]||(S.items.find(x=>x.by===id&&x.byName)||{}).byName||'團隊成員'):'';
+async function loadNames(){if(!S.user)return;const ids=[...new Set(S.items.map(x=>x.by).filter(Boolean))];if(!ids.length)return;try{const ps=await S.user.profiles(ids);let ch=false;for(const i of ids){const n=ps[i]&&ps[i].name||'團隊成員';if(S.names[i]!==n){S.names[i]=n;ch=true}}if(ch)safeRender()}catch(e){}}
+const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
+function safeRender(){const a=document.activeElement;if($('#dlg').open||(a&&a.matches('#main input,#main textarea,#main select'))){S.pending=true;return}S.pending=false;render()}
+function top(t){return `<div class="top"><span class="crumb">${esc(cfg().name)} / ${t}</span>${syncPill()}</div>`}
+
+/* ---------- generic module view ---------- */
+const flt={},q={};
+const statusCls=v=>/已關閉|已完成|已交付|一致|合格/.test(v)?'ok':/待整改|逾期|不合格|需核對/.test(v)?'bad':/整改中|進行中|待驗收/.test(v)?'mid':'';
+function cellOf(m,c,r){
+  if(c==='%'){const p=r.total?Math.round(100*num(r.done)/num(r.total)):0;return `<td><div class="prog"><div class="bar"><i style="width:${Math.min(100,p)}%"></i></div><span class="num nw">${num(r.done)}/${num(r.total)}</span></div></td>`}
+  const f=M[m].f.find(x=>x.k===c);let v=r[c];
+  if(c==='status'){let s=v;if(m==='iss'&&v!=='已關閉'&&r.due&&r.due<today())s='逾期';return `<td><span class="tag ${statusCls(s)}">${esc(s)}</span></td>`}
+  if(c===M[m].flt)return `<td><span class="tag">${esc(v)}</span></td>`;
+  if(c==='act'){const n=String(v||'').split('\n').filter(Boolean).length;return `<td class="n">${n} 項</td>`}
+  if(f&&f.t==='number')return `<td class="n">${esc(v)}</td>`;
+  if(f&&f.t==='date')return `<td class="nw">${esc(v)}</td>`;
+  if(c==='work'){const s=String(v||'');return `<td>${esc(s.length>48?s.slice(0,48)+'…':s)}</td>`}
+  return `<td>${esc(v)}</td>`;
+}
+function table(m,rows,cols){
+  cols=cols||M[m].cols;
+  const head=cols.map(c=>{const f=M[m].f.find(x=>x.k===c);const l=c==='%'?'完成情況':f.l;return `<th class="${f&&f.t==='number'||c==='act'?'n':''}">${esc(l)}</th>`}).join('');
+  if(!rows.length)return `<div class="empty">沒有符合條件的記錄</div>`;
+  return `<div class="scroll"><table class="stack"><thead><tr>${head}</tr></thead><tbody>${rows.map(r=>`<tr data-edit="${esc(r.id)}" data-m="${m}" tabindex="0">${cols.map(c=>cellOf(m,c,r)).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function filtered(m){
+  const fk=M[m].flt,fv=flt[m]||'全部',qq=(q[m]||'').trim().toLowerCase();
+  return list(m).filter(r=>(fv==='全部'||(fv==='逾期'?(r.status!=='已關閉'&&r.due&&r.due<today()):r[fk]===fv))&&(!qq||Object.values(r).join(' ').toLowerCase().includes(qq)))
+   .sort((a,b)=>String(b.date||b.found||b.plan||b.due||'').localeCompare(String(a.date||a.found||a.plan||a.due||'')));
+}
+function modView(m){
+  const D=M[m],fk=D.flt,opts=D.f.find(x=>x.k===fk).o,all=list(m);
+  const counts=opts.map(o=>[o,all.filter(r=>r[fk]===o).length]);
+  const tcls=['bl','ok','or','bad'];
+  let tiles=`<div class="tiles"><div class="tile"><small>總數</small><div class="big">${all.length}<u>項</u></div></div>`+counts.slice(0,4).map(([o,n],i)=>`<div class="tile ${m==='iss'||m==='task'||m==='node'?{'已關閉':'ok','已完成':'ok','已交付':'ok','待整改':'bad','整改中':'bl','進行中':'bl','待驗收':'or'}[o]||'':''}"><small>${esc(o)}</small><div class="big">${n}<u>項</u></div></div>`).join('');
+  const fopts=['全部',...opts,...(m==='iss'?['逾期']:[])];
+  if(m==='iss')tiles+=`<div class="tile bad"><small>已逾期</small><div class="big">${all.filter(r=>r.status!=='已關閉'&&r.due&&r.due<today()).length}<u>項</u></div></div>`;
+  tiles+='</div>';
+  let extra='';
+  if(m==='iss'){
+    const types=D.f.find(x=>x.k==='type').o,mx=Math.max(1,...types.map(t=>all.filter(r=>r.type===t).length));
+    extra=`<div class="grid2"><section class="panel"><h2>問題類型分布</h2>${types.map(t=>{const n=all.filter(r=>r.type===t).length;return `<div class="hb"><span>${t}</span><div class="bar"><i style="width:${100*n/mx}%"></i></div><span class="num">${n}</span></div>`}).join('')}</section>
+    <section class="panel"><div class="row sp"><h2>現場問題週報</h2><div class="row"><button class="btn sm" data-act="week">生成週報</button><button class="btn sm" data-act="copyrep">複製</button></div></div><pre class="rep" id="rep">點「生成週報」，自動匯總近 7 天問題、整改進度與逾期項。</pre></section></div>`;
+  }
+  return top(D.t)+`<div class="row sp"><div><h1>${D.t}</h1><p class="lede">${D.d}</p></div></div>`+tiles+extra+
+  `<section class="panel"><div class="row sp" style="margin-bottom:10px"><div class="row">${fopts.map(o=>`<button class="chip" data-flt="${esc(o)}" data-m="${m}" aria-pressed="${(flt[m]||'全部')===o}">${esc(o)}</button>`).join('')}</div>
+  <div class="row"><input type="search" id="q-${m}" placeholder="搜尋" value="${esc(q[m]||'')}" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);width:11em;font-size:16px"><button class="btn" data-act="csv" data-m="${m}">匯出 CSV</button><button class="btn pri" data-act="add" data-m="${m}">新增</button></div></div>
+  <div id="tb-${m}">${table(m,filtered(m))}</div>${isSample(m)?'<p class="sample">目前顯示的是示例資料，新增第一筆後自動隱藏；點任一行可編輯。</p>':''}</section>`;
+}
+
+/* ---------- edit dialog ---------- */
+let editing=null;
+function openEdit(m,id,preset){
+  const D=M[m];const src=id?list(m).find(r=>r.id===id):null;
+  editing={m,id:src&&!src.sample?src.id:null,src};
+  const r=Object.assign({},preset||{},src||{});
+  if(!src)D.f.forEach(f=>{if(f.t==='date'&&!r[f.k])r[f.k]=today();if(f.o&&!r[f.k])r[f.k]=f.o[0]});
+  $('#dform').innerHTML=`<header><h2>${src?'編輯':'新增'}${D.t}</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header>
+  <div class="form">${D.f.map(f=>{const v=esc(r[f.k]??'');const id='f-'+f.k;let ctl;
+    if(f.o)ctl=`<select id="${id}" name="${f.k}">${f.o.map(o=>`<option ${o===r[f.k]?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+    else if(f.t==='area')ctl=`<textarea id="${id}" name="${f.k}">${v}</textarea>`;
+    else ctl=`<input id="${id}" name="${f.k}" type="${f.t==='number'?'number':f.t==='date'?'date':'text'}" ${f.t==='number'?'step="any" inputmode="decimal"':''} value="${v}" ${f.req?'required':''}>`;
+    return `<label class="f ${f.w?'w':''}" for="${id}">${f.l}${f.req?' *':''}${ctl}</label>`}).join('')}</div>
+  ${src&&src.by&&!src.sample?`<p class="hint" style="margin:12px 0 0">最後修改：${esc(who(src.by))}・${ago(src.ts)}</p>`:''}<div class="row sp" style="margin-top:16px">${editing.id?'<button type="button" class="btn" data-act="del">刪除</button>':'<span></span>'}<button class="btn pri" value="save">儲存</button></div>`;
+  $('#dlg').showModal();
+}
+$('#dlg').addEventListener('close',()=>{
+  if($('#dlg').returnValue!=='save'||!editing)return;
+  const {m}=editing;const fd=new FormData($('#dform'));const it={id:editing.id||uid(m),mod:m};
+  M[m].f.forEach(f=>{let v=fd.get(f.k)??'';if(f.t==='number')v=v===''?'':num(v);it[f.k]=v});
+  put(it);toast('已儲存');render();
+});
+$('#dform').addEventListener('submit',e=>{const b=e.submitter;$('#dlg').returnValue=b&&b.value||'';});
+
+/* ---------- data & sync dialog ---------- */
+let instEvt=null;
+function syncDialog(){
+  const d=S.drv||{};let h='';
+  if(IN_CLAUDE)h=`<p>目前資料存在 Claude.ai 的團隊資料庫，分享給同事即可共用。要搬到 GitHub 版（Google 雲端硬碟），先在這裡匯出 JSON，再到 GitHub 版匯入。</p>`;
+  else if(!DRV)h=`<p>尚未設定 Google 雲端硬碟。請在 <code>config.js</code> 填入 OAuth 用戶端 ID（步驟見 README）。在此之前資料只存在這台裝置的瀏覽器裡。</p>`;
+  else if(!d.signedIn&&!d.fileId)h=`<p>用 Google 帳號登入後，項目資料會存成雲端硬碟裡的一個檔案，把檔案共用給同事（編輯者）就能一起用。</p><div class="row"><button type="button" class="btn pri" data-act="gin">以 Google 帳號登入</button></div>`;
+  else if(!d.fileId)h=`<p>已登入：<b>${esc(d.user&&d.user.name)}</b>（${esc(d.user&&d.user.email)}）</p>
+    <div class="row"><button type="button" class="btn pri" data-act="gnew">用目前資料建立新項目檔</button><button type="button" class="btn" data-act="gpick">開啟團隊資料檔</button></div>
+    <label class="f" for="glink" style="margin-top:14px">或貼上資料檔連結<input id="glink" placeholder="https://drive.google.com/file/d/…"></label>
+    <div class="row"><button type="button" class="btn sm" data-act="glink">開啟連結</button><button type="button" class="btn sm" data-act="gout">登出</button></div>
+    <p class="hint">開啟團隊資料檔後，畫面會換成該檔案的資料；這台裝置目前的資料不會上傳，需要的話先匯出 JSON 再匯入。</p>`;
+  else h=`<dl class="kv"><dt>資料檔</dt><dd>${esc(d.fileName)}　<a href="${esc(d.link)}" target="_blank" rel="noopener">在雲端硬碟開啟</a></dd>
+    <dt>帳號</dt><dd>${d.user?esc(d.user.name)+'（'+esc(d.user.email)+'）':'未登入'}</dd>
+    <dt>上次同步</dt><dd>${d.lastSync?esc(new Date(d.lastSync).toLocaleString('zh-TW')):'—'}${d.pending?`，${d.pending} 筆待上傳`:''}</dd></dl>
+    ${d.error?`<p class="err">${esc(d.error)}</p>`:''}
+    <div class="row">${d.signedIn?'<button type="button" class="btn pri" data-act="gsync">立即同步</button>':'<button type="button" class="btn pri" data-act="gin">重新登入</button>'}<button type="button" class="btn" data-act="gswitch">切換資料檔</button>${d.signedIn?'<button type="button" class="btn" data-act="gout">登出</button>':''}</div>
+    <p class="hint">在雲端硬碟中把這個檔案共用給同事並設為「編輯者」，同事在工作台登入後用「開啟團隊資料檔」選它即可。</p>`;
+  $('#dform').innerHTML=`<header><h2>資料與同步</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><div class="sync">${h}
+  <h2 style="margin-top:18px">備份與搬移</h2><div class="row"><button type="button" class="btn" data-act="jexp">匯出整個項目 JSON</button><label class="btn" for="jimp">匯入 JSON<input id="jimp" type="file" accept=".json,application/json" hidden></label></div>
+  ${instEvt?'<div class="row"><button type="button" class="btn" data-act="pwa">安裝為 App</button></div>':''}</div>`;
+  editing=null;if(!$('#dlg').open)$('#dlg').showModal();
+}
+async function drvDo(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(e&&e.message||'操作失敗')}if($('#dlg').open&&$('.sync'))syncDialog()}
+function importJson(text){let j;try{j=JSON.parse(text)}catch(e){return toast('不是有效的 JSON 檔')}
+  const arr=Array.isArray(j)?j:j&&Array.isArray(j.items)?j.items:null;if(!arr)return toast('找不到 items 資料');
+  let n=0;for(const x of arr){if(!x||!x.id||!x.mod||x.del)continue;const ex=getOne(x.id);if(ex&&(ex.ts||0)>=(x.ts||0))continue;putRaw(Object.assign({},x,{ts:x.ts||Date.now()}));n++}
+  toast(`已匯入 ${n} 筆`);render()}
+
+/* ---------- overview ---------- */
+const MODN={chk:'驗收清單',prog:'進度看板',pgc:'進度看板',pgp:'進度看板',cfg:'項目設定'};
+function actHtml(){const r=S.items.filter(x=>x.by&&x.ts).sort((a,b)=>b.ts-a.ts).slice(0,5);if(!r.length)return '';
+ return `<h2 style="margin-top:18px">團隊最近更新</h2>${r.map(x=>`<div class="hb" style="grid-template-columns:minmax(0,1fr) auto"><span>${esc(who(x.by))} 更新了${esc((M[x.mod]&&M[x.mod].t)||MODN[x.mod]||'')}：${esc(x.title||x.name||x.desc||x.date||'')}</span><span class="hint nw">${ago(x.ts)}</span></div>`).join('')}`}
+function homeView(){
+  const iss=list('iss'),task=list('task'),node=list('node'),chk=real('chk'),log=list('log');
+  const open=iss.filter(r=>r.status!=='已關閉'),over=task.filter(r=>r.status!=='已完成'&&r.due&&r.due<today());
+  const nd=node.reduce((a,r)=>a+num(r.done),0),nt=node.reduce((a,r)=>a+num(r.total),0);
+  const logged=log.some(r=>r.date===today());
+  const P=progGrid();const bAvg=P.b.map((b,i)=>[b,Math.round(P.v[i].reduce((a,x)=>a+x,0)/P.v[i].length)]);
+  const due=[...open.map(r=>({t:r.desc,s:r.loc,d:r.due,k:'iss',id:r.id,tag:r.due<today()?'逾期':r.status})),...task.filter(r=>r.status!=='已完成').map(r=>({t:r.name,s:r.zone+' '+r.bldg,d:r.due,k:'task',id:r.id,tag:r.due<today()?'逾期':r.status}))].sort((a,b)=>String(a.d).localeCompare(String(b.d))).slice(0,7);
+  return top('項目總覽')+`<h1>${esc(cfg().name)}</h1><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
+  <div class="tiles"><div class="tile bad"><small>待閉合問題</small><div class="big">${open.length}<u>項</u></div></div>
+  <div class="tile or"><small>逾期任務</small><div class="big">${over.length}<u>項</u></div></div>
+  <div class="tile bl"><small>節點完成率</small><div class="big">${nt?Math.round(100*nd/nt):0}<u>%</u></div></div>
+  <div class="tile ok"><small>驗收清單</small><div class="big">${chk.length}<u>份</u></div></div>
+  <div class="tile"><small>今日日誌</small><div class="big" style="font-size:24px">${logged?'已填寫':'未填寫'}</div></div></div>
+  <div class="row" style="margin-bottom:16px"><button class="btn pri" data-go="qty">計算工程量</button><button class="btn" data-act="add" data-m="iss">記錄現場問題</button><button class="btn" data-act="addlog">填寫今日日誌</button><button class="btn" data-go="chk">生成驗收清單</button></div>
+  <div class="grid2"><section class="panel"><div class="row sp"><h2>近期到期</h2><button class="btn sm" data-go="iss">全部問題</button></div>
+  ${due.length?`<div class="scroll"><table class="stack"><thead><tr><th>事項</th><th>位置</th><th>期限</th><th>狀態</th></tr></thead><tbody>${due.map(r=>`<tr data-edit="${esc(r.id)}" data-m="${r.k}" tabindex="0"><td>${esc(r.t)}</td><td>${esc(r.s)}</td><td class="nw">${esc(r.d)}</td><td><span class="tag ${statusCls(r.tag)}">${esc(r.tag)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">沒有待辦事項</div>'}</section>
+  <section class="panel"><div class="row sp"><h2>各樓棟平均進度</h2><button class="btn sm" data-go="prog">進度看板</button></div>
+  ${bAvg.map(([b,v])=>`<div class="hb"><span>${esc(b)}</span><div class="bar"><i style="width:${v}%;background:var(--bl)"></i></div><span class="num">${v}%</span></div>`).join('')}
+  ${actHtml()}<h2 style="margin-top:18px">節點交付</h2>${node.slice(0,4).map(r=>{const p=r.total?Math.round(100*r.done/r.total):0;return `<div class="hb"><span>${esc(r.name)}</span><div class="bar"><i style="width:${p}%;background:var(--ok)"></i></div><span class="num">${p}%</span></div>`}).join('')}</section></div>`;
+}
+
+/* ---------- quantity calculator ---------- */
+const QD={qx:'6.0,6.0,6.0,6.0',qy:'7.2,7.2',qn:5,qh:3.6,cb:0.5,ch:0.5,bb:0.3,bh:0.6,st:0.12,gr:'C30',kc:180,kb:160,ks:95,qname:'1#樓 主體結構'};
+let QV;try{QV=Object.assign({},QD,JSON.parse(localStorage.getItem('ctw-qty')||'{}'))}catch(e){QV=Object.assign({},QD)}
+const MIX={C20:[290,760,1170,185],C25:[330,730,1160,185],C30:[370,700,1150,185],C35:[410,670,1140,180],C40:[450,640,1130,175],C45:[480,620,1120,172],C50:[510,600,1110,170]};
+function qcalc(v){
+  const xs=String(v.qx).split(/[,，\s]+/).map(num).filter(x=>x>0),ys=String(v.qy).split(/[,，\s]+/).map(num).filter(x=>x>0);
+  const N=Math.max(1,Math.round(num(v.qn))),H=num(v.qh),cb=num(v.cb),ch=num(v.ch),bb=num(v.bb),bh=num(v.bh),st=num(v.st);
+  const Lx=xs.reduce((a,b)=>a+b,0),Ly=ys.reduce((a,b)=>a+b,0),nx=xs.length+1,ny=ys.length+1,nc=nx*ny,A=Lx*Ly;
+  const Lb=Math.max(0,ny*(Lx-xs.length*cb))+Math.max(0,nx*(Ly-ys.length*ch));
+  const hw=Math.max(0,bh-st);
+  const c={v:nc*cb*ch*H,f:nc*2*(cb+ch)*Math.max(0,H-st)},b={v:Lb*bb*hw,f:Lb*(2*hw+bb)},s={v:A*st,f:Math.max(0,A-nc*cb*ch-Lb*bb)};
+  c.r=c.v*num(v.kc)/1000;b.r=b.v*num(v.kb)/1000;s.r=s.v*num(v.ks)/1000;
+  const fl={v:c.v+b.v+s.v,r:c.r+b.r+s.r,f:c.f+b.f+s.f};
+  return {xs,ys,N,A,nc,Lb,c,b,s,fl,tot:{v:fl.v*N,r:fl.r*N,f:fl.f*N},mix:MIX[v.gr]||MIX.C30};
+}
+function qtyView(){
+  const fld=(k,l,t='number',extra='')=>`<label class="f" for="${k}">${l}<input id="${k}" data-q="${k}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} value="${esc(QV[k])}" ${extra}></label>`;
+  return top('工程量復核')+`<h1>工程量復核</h1><p class="lede">填柱網和層高，選混凝土等級，混凝土、鋼筋、模板用量即時算出，可匯出表格或存入復核記錄。</p>
+  <div class="calc"><section class="panel"><div class="form">
+   <label class="f w" for="qname">計算範圍<input id="qname" data-q="qname" value="${esc(QV.qname)}"></label>
+   <label class="f w" for="qx">X 向柱距 (m，逗號分隔)<input id="qx" data-q="qx" value="${esc(QV.qx)}" inputmode="decimal"></label>
+   <label class="f w" for="qy">Y 向柱距 (m)<input id="qy" data-q="qy" value="${esc(QV.qy)}" inputmode="decimal"></label>
+   ${fld('qn','層數')}${fld('qh','層高 (m)')}
+   ${fld('cb','柱寬 b (m)')}${fld('ch','柱高 h (m)')}
+   ${fld('bb','梁寬 (m)')}${fld('bh','梁高 (m)')}
+   ${fld('st','板厚 (m)')}
+   <label class="f" for="gr">混凝土等級<select id="gr" data-q="gr">${Object.keys(MIX).map(g=>`<option ${g===QV.gr?'selected':''}>${g}</option>`).join('')}</select></label>
+   ${fld('kc','柱含鋼量 kg/m³')}${fld('kb','梁含鋼量 kg/m³')}${fld('ks','板含鋼量 kg/m³')}
+  </div><div class="row" style="margin-top:14px"><button class="btn" data-act="qreset">恢復預設</button></div></section>
+  <section class="res"><div class="hero" id="qhero"></div><div class="fig" id="plan"><svg id="planSvg" role="img" aria-label="柱網平面示意"></svg></div><div class="panel" id="qtab"></div></section></div>
+  <section class="panel"><div class="row sp"><h2>單構件快算</h2><span class="hint">毛量，不扣減交接部位</span></div><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(9em,1fr));margin-top:10px">
+   <label class="f" for="sk">構件<select id="sk">${['梁','柱','板','牆'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+   <label class="f" for="s1"><span id="l1">長度 L (m)</span><input id="s1" type="number" step="any" inputmode="decimal" value="6.00"></label>
+   <label class="f" for="s2"><span id="l2">寬度 b (m)</span><input id="s2" type="number" step="any" inputmode="decimal" value="0.30"></label>
+   <label class="f" for="s3"><span id="l3">高度 h (m)</span><input id="s3" type="number" step="any" inputmode="decimal" value="0.55"></label>
+   <label class="f" for="s4">含鋼量 kg/m³<input id="s4" type="number" step="any" inputmode="decimal" value="160"></label></div>
+   <div class="row sp" style="margin-top:12px"><div id="sres" class="hint"></div><button class="btn" data-act="ssave">存入復核記錄</button></div></section>
+  <section class="panel" id="barsP"><div class="row sp"><h2>構件鋼筋明細（按規格）</h2><span class="hint">重量 = 0.00617 × d² × 長度</span></div>
+   <div class="row" style="margin:10px 0">${Object.keys(BG).map(t=>`<button class="chip" data-bt="${t}" aria-pressed="${t===BT}">${t}</button>`).join('')}</div>
+   <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(9em,1fr))">${BG[BT].f.map(([k,l])=>`<label class="f" for="bg-${k}">${l}<input id="bg-${k}" data-bg="${k}" value="${esc(BGV[BT][k])}"></label>`).join('')}</div>
+   <div class="row sp" style="margin-top:12px"><span class="hint">${BG[BT].h}</span><button class="btn pri" data-act="bgen">加入明細</button></div>
+   <div id="bars" style="margin-top:14px"></div></section>
+  <section class="panel"><div class="row sp" style="margin-bottom:8px"><h2>復核記錄</h2><div class="row"><button class="btn sm" data-act="csv" data-m="qty">匯出 CSV</button><button class="btn sm" data-act="add" data-m="qty">手動新增</button></div></div>${table('qty',filtered('qty'))}${isSample('qty')?'<p class="sample">示例記錄，存入第一筆後自動隱藏。</p>':''}</section>`;
+}
+const SK={梁:['長度 L (m)','寬度 b (m)','高度 h (m)',160],柱:['截面 a (m)','截面 b (m)','高度 H (m)',180],板:['長度 L (m)','寬度 B (m)','厚度 t (m)',95],牆:['長度 L (m)','高度 H (m)','厚度 t (m)',120]};
+function single(){
+  const k=$('#sk').value,a=num($('#s1').value),b=num($('#s2').value),c=num($('#s3').value),kg=num($('#s4').value);
+  const V=a*b*c;let F=0;if(k==='梁')F=a*(2*c+b);else if(k==='柱')F=2*(a+b)*c;else if(k==='板')F=a*b;else F=2*a*b;
+  return {k,a,b,c,V,R:V*kg/1000,F,p:`${SK[k][0].split(' ')[1]}=${fx(a)} ${SK[k][1].split(' ')[1]}=${fx(b)} ${SK[k][2].split(' ')[1]}=${fx(c)}`};
+}
+function updSingle(){const s=single();$('#sres').innerHTML=`V = ${fx(s.a)} × ${fx(s.b)} × ${fx(s.c)} = <b class="num" style="font-size:22px;color:var(--or)">${fx(s.V)} m³</b>　鋼筋 <b class="num">${fx(s.R,3)} t</b>　模板 <b class="num">${fx(s.F)} m²</b>`}
+/* ---------- rebar by size ---------- */
+const uw=d=>0.00617*d*d;
+const SPL0={柱:{8:15,10:5,20:25,22:30,25:25},梁:{8:14,10:4,16:6,18:16,20:20,22:22,25:18},板:{8:40,10:45,12:15}};
+const DIA=[6,8,10,12,14,16,18,20,22,25,28,32];
+const ld=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v||d}catch(e){return d}};
+const sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let SPL=ld('ctw-split',JSON.parse(JSON.stringify(SPL0)));
+function splitRows(r){const comp=[['柱',r.c.r*r.N],['梁',r.b.r*r.N],['板',r.s.r*r.N]];
+  return DIA.filter(d=>comp.some(([c])=>num(SPL[c][d])>0)).map(d=>{const v=comp.map(([c,t])=>t*num(SPL[c][d])/100);return [d,...v,v.reduce((a,b)=>a+b,0)]})}
+function splitHtml(r){const rows=splitRows(r),tot=rows.reduce((a,x)=>a+x[4],0);
+  const sums=['柱','梁','板'].map(c=>Object.values(SPL[c]).reduce((a,b)=>a+num(b),0));
+  return `<h2 style="margin-top:18px">鋼筋按規格（估算）</h2><div class="scroll"><table><thead><tr><th>規格</th><th class="n">柱 t</th><th class="n">梁 t</th><th class="n">板 t</th><th class="n">合計 t</th><th class="n">佔比</th></tr></thead><tbody>
+  ${rows.map(x=>`<tr><td class="nw">HRB400 Φ${x[0]}</td>${x.slice(1).map(v=>`<td class="n">${v?fx(v,2):'—'}</td>`).join('')}<td class="n">${tot?fx(100*x[4]/tot,1):0}%</td></tr>`).join('')}</tbody></table></div>
+  ${sums.some(v=>Math.abs(v-100)>.01)?`<p class="hint" style="color:var(--bad)">規格比例合計不是 100%：柱 ${sums[0]}%、梁 ${sums[1]}%、板 ${sums[2]}%，請調整。</p>`:''}
+  <details class="sp"><summary>調整各構件規格比例（%）</summary><div class="scroll"><table><thead><tr><th>規格</th><th class="n">柱</th><th class="n">梁</th><th class="n">板</th></tr></thead><tbody>
+  ${DIA.map(d=>`<tr><td class="nw">Φ${d}</td>${['柱','梁','板'].map(c=>`<td class="n"><input aria-label="${c} Φ${d} %" data-sp="${c}|${d}" type="number" min="0" max="100" inputmode="decimal" value="${num(SPL[c][d])||''}"></td>`).join('')}</tr>`).join('')}
+  </tbody></table></div><button class="btn sm" data-act="spreset" style="margin-top:8px">恢復預設比例</button></details>
+  <p class="hint">按各構件含鋼量和常見配筋比例拆分，用於備料估算；精確數量請用下方「構件鋼筋明細」。</p>`}
+/* bar schedule generator */
+const pBar=v=>{const m=String(v).match(/(\d+)\s*[ΦφC\-]\s*(\d+)/i);return m?{n:+m[1],d:+m[2]}:null};
+const pStir=v=>{const m=String(v).match(/[ΦφC]?\s*(\d+)\s*@\s*(\d+)(?:\s*\/\s*(\d+))?/i);return m?{d:+m[1],s1:+m[2]/1000,s2:m[3]?+m[3]/1000:0}:null};
+const stirLen=(b,h,c,d)=>2*(b+h)-8*c/1000+2*11.9*d/1000;
+const BG={
+ 梁:{f:[['nm','名稱'],['k','件數'],['L','淨跨 Ln (m)'],['b','寬 b (m)'],['h','高 h (m)'],['c','保護層 (mm)'],['top','上部通長筋'],['bot','下部筋'],['st','箍筋'],['la','錨固 (×d)']],h:'縱筋長 = Ln + 2×錨固；箍筋加密區取 max(1.5h, 500)。',
+  gen(v){const r=[],Ln=num(v.L),b=num(v.b),h=num(v.h),c=num(v.c),la=num(v.la);
+   for(const [k,nm] of [['top','上部通長筋'],['bot','下部筋']]){const x=pBar(v[k]);if(x)r.push({p:nm,d:x.d,L:Ln+2*la*x.d/1000,n:x.n})}
+   const s=pStir(v.st);if(s){const z=Math.max(1.5*h,.5);const n=s.s2?2*(Math.ceil((z-.05)/s.s1)+1)+Math.max(0,Math.ceil((Ln-2*z)/s.s2)-1):Math.ceil((Ln-.1)/s.s1)+1;r.push({p:'箍筋',d:s.d,L:stirLen(b,h,c,s.d),n})}
+   return r}},
+ 柱:{f:[['nm','名稱'],['k','件數'],['H','層高 H (m)'],['b','寬 b (m)'],['h','高 h (m)'],['c','保護層 (mm)'],['main','縱筋'],['st','箍筋']],h:'縱筋按機械連接計，長 = 層高；加密區取 max(H/6, 長邊, 500)。',
+  gen(v){const r=[],H=num(v.H),b=num(v.b),h=num(v.h),c=num(v.c);const x=pBar(v.main);if(x)r.push({p:'縱筋',d:x.d,L:H,n:x.n});
+   const s=pStir(v.st);if(s){const z=Math.max(H/6,b,h,.5);const n=s.s2?2*(Math.ceil(z/s.s1)+1)+Math.max(0,Math.ceil((H-2*z)/s.s2)-1):Math.ceil(H/s.s1)+1;r.push({p:'箍筋（外箍）',d:s.d,L:stirLen(b,h,c,s.d),n})}
+   return r}},
+ 板:{f:[['nm','名稱'],['k','件數'],['Lx','X 向跨度 (m)'],['Ly','Y 向跨度 (m)'],['bx','底筋 X 向'],['by','底筋 Y 向'],['tx','面筋 X 向'],['ty','面筋 Y 向']],h:'按軸線長計（已含伸入支座）；面筋兩端各加 15d 彎折，留空則不計。',
+  gen(v){const r=[],Lx=num(v.Lx),Ly=num(v.Ly);
+   for(const [k,nm,top] of [['bx','底筋 X',0],['by','底筋 Y',0],['tx','面筋 X',1],['ty','面筋 Y',1]]){const s=pStir(v[k]);if(!s)continue;const X=k.endsWith('x');const L=(X?Lx:Ly)+(top?2*15*s.d/1000:0);const n=Math.ceil(((X?Ly:Lx)-.1)/s.s1)+1;r.push({p:nm,d:s.d,L,n})}
+   return r}}
+};
+let BT='梁';
+const BGV=ld('ctw-bgv',{梁:{nm:'KL1',k:4,L:6.6,b:0.3,h:0.6,c:25,top:'2Φ22',bot:'4Φ25',st:'Φ8@100/200',la:40},柱:{nm:'KZ1',k:6,H:3.6,b:0.5,h:0.5,c:30,main:'12Φ22',st:'Φ10@100/200'},板:{nm:'LB1',k:8,Lx:6,Ly:7.2,bx:'Φ10@150',by:'Φ10@150',tx:'Φ8@200',ty:''}});
+let BARS=ld('ctw-bars',null);
+if(!BARS){BARS=[];for(const t of ['梁','柱']){const v=BGV[t];BG[t].gen(v).forEach(x=>BARS.push({m:v.nm,p:x.p,d:x.d,L:+x.L.toFixed(3),n:x.n,k:num(v.k)}))}}
+const barW=b=>num(b.L)*num(b.n)*num(b.k)*uw(num(b.d));
+function barSum(){const m={};BARS.forEach(b=>{const d=num(b.d);m[d]=m[d]||{len:0,w:0};m[d].len+=num(b.L)*num(b.n)*num(b.k);m[d].w+=barW(b)});return Object.keys(m).map(Number).sort((a,b)=>a-b).map(d=>[d,m[d].len,m[d].w])}
+function updBarSum(){const el=$('#barSum');if(!el)return;const s=barSum(),tot=s.reduce((a,x)=>a+x[2],0),mx=Math.max(1,...s.map(x=>x[2]));
+  el.innerHTML=`<div class="hero" style="grid-template-columns:repeat(auto-fit,minmax(9em,1fr));margin:6px 0 10px"><div><small>鋼筋合計</small><b>${fx(tot/1000,3)}</b><u>t</u></div><div><small>規格數</small><b>${s.length}</b><u>種</u></div><div><small>明細行</small><b>${BARS.length}</b><u>行</u></div></div>
+  <div class="scroll"><table><thead><tr><th>規格</th><th class="n">單位重 kg/m</th><th class="n">總長 m</th><th class="n">重量 kg</th><th>佔比</th></tr></thead><tbody>${s.map(x=>`<tr><td class="nw">HRB400 Φ${x[0]}</td><td class="n">${fx(uw(x[0]),3)}</td><td class="n">${fx(x[1],1)}</td><td class="n">${fx(x[2],1)}</td><td><div class="prog"><div class="bar"><i style="width:${100*x[2]/mx}%;background:var(--or)"></i></div><span class="num nw">${fx(100*x[2]/(tot||1),1)}%</span></div></td></tr>`).join('')}</tbody></table></div>`;
+  BARS.forEach((b,i)=>{const t=$('#bw-'+i);if(t)t.textContent=fx(barW(b),1)})}
+function updBars(){const el=$('#bars');if(!el)return;
+  el.innerHTML=BARS.length?`<div class="scroll"><table class="bars stack"><thead><tr><th>構件</th><th>部位</th><th>規格</th><th class="n">單根長 m</th><th class="n">根數/件</th><th class="n">件數</th><th class="n">重量 kg</th><th></th></tr></thead><tbody>
+  ${BARS.map((b,i)=>`<tr><td>${esc(b.m)}</td><td>${esc(b.p)}</td><td><select data-bar="${i}|d" aria-label="規格">${DIA.map(d=>`<option value="${d}" ${d===num(b.d)?'selected':''}>Φ${d}</option>`).join('')}</select></td><td class="n"><input data-bar="${i}|L" type="number" step="any" inputmode="decimal" value="${esc(b.L)}" aria-label="單根長"></td><td class="n"><input data-bar="${i}|n" type="number" inputmode="numeric" value="${esc(b.n)}" aria-label="根數"></td><td class="n"><input data-bar="${i}|k" type="number" inputmode="numeric" value="${esc(b.k)}" aria-label="件數"></td><td class="n" id="bw-${i}"></td><td class="x"><button data-act="bdel" data-i="${i}" aria-label="刪除此行">×</button></td></tr>`).join('')}</tbody></table></div>
+  <h2 style="margin-top:16px">按規格匯總</h2><div id="barSum"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="bclr">清空明細</button><button class="btn" data-act="bcsv">匯出 CSV</button><button class="btn pri" data-act="bsave">存入復核記錄</button></div>`:'<div class="empty">還沒有明細，選構件類型填好參數後點「加入明細」</div>';
+  updBarSum()}
+const saveBars=()=>sv('ctw-bars',BARS);
+function updQty(){
+  const r=qcalc(QV);
+  $('#qhero').innerHTML=`<div><small>混凝土 ${esc(QV.gr)}</small><b>${fx(r.tot.v,1)}</b><u>m³</u></div><div><small>鋼筋</small><b>${fx(r.tot.r,1)}</b><u>t</u></div><div><small>模板</small><b>${fx(r.tot.f,0)}</b><u>m²</u></div>`;
+  const tA=r.A*r.N,uv=tA?r.tot.v/tA:0,ur=tA?r.tot.r*1000/tA:0;
+  const rows=[['柱',r.c],['梁',r.b],['板',r.s]];
+  const mx=r.mix.map(x=>x*r.tot.v/1000);
+  $('#qtab').innerHTML=`<div class="scroll"><table><thead><tr><th>構件</th><th class="n">混凝土 m³</th><th class="n">鋼筋 t</th><th class="n">模板 m²</th><th class="n">每層 m³</th></tr></thead><tbody>
+  ${rows.map(([n,o])=>`<tr><td>${n}</td><td class="n">${fx(o.v*r.N)}</td><td class="n">${fx(o.r*r.N,2)}</td><td class="n">${fx(o.f*r.N,1)}</td><td class="n">${fx(o.v)}</td></tr>`).join('')}
+  <tr style="font-weight:700"><td>合計（${r.N} 層）</td><td class="n">${fx(r.tot.v)}</td><td class="n">${fx(r.tot.r,2)}</td><td class="n">${fx(r.tot.f,1)}</td><td class="n">${fx(r.fl.v)}</td></tr></tbody></table></div>
+  <p class="hint" style="margin:10px 0 0">建築面積 <b class="num">${fx(tA,0)} m²</b>，柱 ${r.nc} 根/層，梁淨長 ${fx(r.Lb,1)} m/層。單方混凝土 <b class="num">${fx(uv,3)} m³/m²</b>（梁板柱常見約 0.20–0.35），單方含鋼 <b class="num">${fx(ur,1)} kg/m²</b>（梁板柱常見約 25–45）。</p>
+  <p class="hint" style="margin:6px 0 0">${esc(QV.gr)} 參考材料：水泥 <b class="num">${fx(mx[0],1)} t</b>・砂 <b class="num">${fx(mx[1],1)} t</b>・石 <b class="num">${fx(mx[2],1)} t</b>・水 <b class="num">${fx(mx[3],1)} t</b>（按常見配合比估，以試驗室配合比為準）</p>
+  ${splitHtml(r)}<div class="row" style="margin-top:12px"><button class="btn" data-act="qcsv">匯出計算表 CSV</button><button class="btn pri" data-act="qsave">存入復核記錄</button></div>`;
+  drawPlan(r);
+}
+let planRO=null;
+function drawPlan(r){
+  const s=$('#planSvg');if(!s)return;
+  const draw=()=>{
+    const W=s.clientWidth,H=s.clientHeight;if(!W||!r.xs.length||!r.ys.length){s.innerHTML='';return}
+    const Lx=r.xs.reduce((a,b)=>a+b,0),Ly=r.ys.reduce((a,b)=>a+b,0),m=46,k=Math.min((W-2*m)/Lx,(H-2*m-18)/Ly);
+    const ox=(W-Lx*k)/2,oy=(H-Ly*k)/2-6;const X=[0],Y=[0];r.xs.forEach(v=>X.push(X[X.length-1]+v));r.ys.forEach(v=>Y.push(Y[Y.length-1]+v));
+    const cw=Math.max(5,num(QV.cb)*k),chh=Math.max(5,num(QV.ch)*k),bw=Math.max(2,num(QV.bb)*k);
+    let o=`<defs><pattern id="ht" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--bl)" stroke-opacity=".18" stroke-width="2"/></pattern></defs>`;
+    o+=`<rect x="${ox}" y="${oy}" width="${Lx*k}" height="${Ly*k}" fill="url(#ht)"/>`;
+    Y.forEach(y=>o+=`<line x1="${ox}" x2="${ox+Lx*k}" y1="${oy+y*k}" y2="${oy+y*k}" stroke="var(--bl)" stroke-width="${bw}" stroke-opacity=".55"/>`);
+    X.forEach(x=>o+=`<line y1="${oy}" y2="${oy+Ly*k}" x1="${ox+x*k}" x2="${ox+x*k}" stroke="var(--bl)" stroke-width="${bw}" stroke-opacity=".55"/>`);
+    X.forEach((x,i)=>{const px=ox+x*k;o+=`<line x1="${px}" x2="${px}" y1="${oy-30}" y2="${oy}" stroke="var(--mute)" stroke-dasharray="3 3"/><circle cx="${px}" cy="${oy-34}" r="10" fill="var(--bg)" stroke="var(--ink)"/><text x="${px}" y="${oy-30}" text-anchor="middle" style="stroke-width:0">${i+1}</text>`});
+    Y.forEach((y,i)=>{const py=oy+y*k;o+=`<line x1="${ox-30}" x2="${ox}" y1="${py}" y2="${py}" stroke="var(--mute)" stroke-dasharray="3 3"/><circle cx="${ox-34}" cy="${py}" r="10" fill="var(--bg)" stroke="var(--ink)"/><text x="${ox-34}" y="${py+4}" text-anchor="middle" style="stroke-width:0">${String.fromCharCode(65+i)}</text>`});
+    X.forEach(x=>Y.forEach(y=>o+=`<rect x="${ox+x*k-cw/2}" y="${oy+y*k-chh/2}" width="${cw}" height="${chh}" fill="var(--or)"/>`));
+    const dy=oy+Ly*k+24;r.xs.forEach((v,i)=>{const a=ox+X[i]*k,b=ox+X[i+1]*k;o+=`<line x1="${a}" x2="${b}" y1="${dy}" y2="${dy}" stroke="var(--mute)"/><line x1="${a}" x2="${a}" y1="${dy-4}" y2="${dy+4}" stroke="var(--mute)"/><line x1="${b}" x2="${b}" y1="${dy-4}" y2="${dy+4}" stroke="var(--mute)"/>`+((b-a)>34?`<text x="${(a+b)/2}" y="${dy-5}" text-anchor="middle">${Math.round(v*1000)}</text>`:'')});
+    s.innerHTML=o;
+  };
+  if(planRO)planRO.disconnect();planRO=new ResizeObserver(draw);planRO.observe(s);draw();
+}
+
+/* ---------- checklist generator ---------- */
+const TPL={
+ '鋼筋隱蔽':['鋼筋品種、級別、規格、數量符合設計','受力鋼筋間距偏差 ±10 mm','保護層厚度：板 ±3 mm，梁柱 ±5 mm','搭接、錨固長度符合圖集要求','機械連接／焊接接頭位置與接頭百分率','箍筋加密區範圍、135° 彎鉤及平直段 10d','墊塊、馬凳設置牢固，間距均勻','預埋件、預留洞位置正確','鋼筋表面無油污、片狀鏽蝕','原材複試及連接試驗報告齊全'],
+ '模板安裝':['軸線位置偏差 ≤ 5 mm','底模上表面標高 ±5 mm','構件截面內部尺寸 +4 / −5 mm','層高垂直度 ≤ 6 m 時 ≤ 8 mm','相鄰模板表面高差 ≤ 2 mm','表面平整度 ≤ 5 mm（2 m 靠尺）','跨度 ≥ 4 m 梁板按 1/1000–3/1000 起拱','立桿間距、掃地桿、剪刀撐符合專項方案','拼縫嚴密，脫模劑塗刷均勻','預埋件、預留洞固定牢固'],
+ '混凝土澆築前':['鋼筋、模板已驗收合格','澆築令已簽發','混凝土強度等級、坍落度與配合比核對','施工縫、後澆帶處理到位','泵車、振搗器等設備就位','試塊留置計劃（標養、同條件）','養護材料與措施準備','天氣情況及應急措施'],
+ '砌體工程':['砌塊強度等級及出廠合格證','砂漿強度等級與配合比','灰縫厚度 8–12 mm，飽滿度 ≥ 80%','牆體垂直度 ≤ 5 mm','表面平整度符合要求','拉結筋設置位置與長度','構造柱馬牙槎先退後進','門窗洞口過樑設置','頂部斜砌間隔不少於 14 天'],
+ '預留預埋':['套管位置偏差符合要求','套管標高正確','套管規格、型號符合設計','套管固定牢固','防水套管翼環完好','預留洞口尺寸正確','預埋件錨筋規格與焊接','線盒、線管位置與固定']
+};
+let chkSel={tpl:'鋼筋隱蔽',b:'1#樓',f:'5F',part:'梁板'},chkOpen=null;
+function chkView(){
+  const recs=real('chk').sort((a,b)=>b.ts-a.ts);
+  const st=r=>{const ng=r.items.filter(i=>i.r==='ng').length,dn=r.items.filter(i=>i.r).length;return ng?['有問題','bad']:dn===r.items.length?['已完成','ok']:[dn?'檢查中':'草稿','mid']};
+  let body='';
+  const cur=chkOpen&&getOne(chkOpen);
+  if(cur){const dn=cur.items.filter(i=>i.r).length,s=st(cur);
+    body=`<section class="panel"><div class="row sp"><div><h2>${esc(cur.title)}</h2><span class="hint">${esc(cur.date)}・${dn}/${cur.items.length} 項已檢查</span></div><div class="row"><span class="tag ${s[1]}">${s[0]}</span><button class="btn sm" data-act="ckcsv">匯出 CSV</button><button class="btn sm" data-act="ckcopy">複製文字</button><button class="btn sm" data-act="ckclose">收起</button></div></div>
+    <div class="bar" style="margin:12px 0"><i style="width:${100*dn/cur.items.length}%"></i></div>
+    ${cur.items.map((i,n)=>`<div class="ck"><span>${n+1}. ${esc(i.t)}</span><div class="seg"><button class="ok" data-ck="${n}" data-v="ok" aria-pressed="${i.r==='ok'}">合格</button><button class="ng" data-ck="${n}" data-v="ng" aria-pressed="${i.r==='ng'}">不合格</button></div>${i.r==='ng'?`<input data-cknote="${n}" placeholder="問題說明（會同步到現場問題）" value="${esc(i.note||'')}" aria-label="問題說明">`:''}</div>`).join('')}
+    <div class="row sp" style="margin-top:12px"><button class="btn" data-act="ckdel">刪除清單</button><button class="btn pri" data-act="ckiss">不合格項轉為現場問題</button></div></section>`}
+  return top('驗收清單')+`<h1>驗收清單生成</h1><p class="lede">選檢驗批類型和部位，生成按規範要點排好的檢查清單，在手機上逐項勾選。</p>
+  <section class="panel"><h2>類型</h2><div class="row" style="margin:10px 0 14px">${Object.keys(TPL).map(t=>`<button class="chip" data-tpl="${t}" aria-pressed="${t===chkSel.tpl}">${t}</button>`).join('')}</div>
+  <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(9em,1fr))"><label class="f" for="cb1">樓棟<select id="cb1">${BLD.map(b=>`<option ${b===chkSel.b?'selected':''}>${b}</option>`).join('')}</select></label>
+  <label class="f" for="cf1">樓層<input id="cf1" value="${esc(chkSel.f)}"></label><label class="f" for="cp1">部位<input id="cp1" value="${esc(chkSel.part)}"></label></div>
+  <p class="hint">將生成 ${TPL[chkSel.tpl].length} 項檢查點：${esc(TPL[chkSel.tpl].slice(0,3).join('、'))}… 允許偏差為常見規範值，以設計及現行規範為準。</p>
+  <button class="btn pri" data-act="ckgen">生成清單</button></section>${body}
+  <section class="panel"><h2>生成記錄</h2>${recs.length?`<div class="scroll"><table class="stack"><thead><tr><th>清單名稱</th><th>日期</th><th class="n">檢查項</th><th>狀態</th></tr></thead><tbody>${recs.map(r=>{const s=st(r);return `<tr data-ckopen="${esc(r.id)}" tabindex="0" style="cursor:pointer"><td>${esc(r.title)}</td><td class="nw">${esc(r.date)}</td><td class="n">${r.items.length}</td><td><span class="tag ${s[1]}">${s[0]}</span></td></tr>`}).join('')}</tbody></table></div>`:'<div class="empty">還沒有清單，從上方生成第一份</div>'}</section>`;
+}
+const ckText=r=>r.title+'\n'+r.date+'\n'+r.items.map((i,n)=>`${n+1}. ${i.t}　${i.r==='ok'?'合格':i.r==='ng'?'不合格'+(i.note?'：'+i.note:''):'未檢'}`).join('\n');
+
+/* ---------- progress heatmap ---------- */
+const PROC=['基礎工程','主體結構','砌體工程','模板安裝','鋼筋綁紮','機電預埋'];
+function progGrid(){const base=getOne('prog');const cells=real('pgc'),plans=real('pgp');
+  const g=base?{b:base.b.slice(),plan:base.plan.slice(),v:base.v.map(r=>r.slice())}:progSample();
+  if(base||cells.length||plans.length)delete g.sample;
+  cells.forEach(c=>{if(g.v[c.i]&&c.j<g.v[c.i].length)g.v[c.i][c.j]=num(c.v)});
+  plans.forEach(c=>{if(c.i<g.plan.length)g.plan[c.i]=num(c.v)});
+  return g}
+function progSample(){return {sample:1,b:['A棟','B棟','C棟','D棟','E棟'],plan:[85,83,81,80,82],v:[[100,96,88,82,79,76],[100,94,86,80,78,72],[98,92,85,77,73,70],[100,95,88,81,76,74],[97,90,83,78,76,71]]}}
+const heatBg=v=>`color-mix(in srgb,var(--bl) ${Math.round(8+v*.72)}%,var(--bg))`;
+function progView(){
+  const g=progGrid();const act=g.v.map(r=>Math.round(r.reduce((a,x)=>a+x,0)/r.length));
+  const pa=Math.round(g.plan.reduce((a,x)=>a+x,0)/g.plan.length),aa=Math.round(act.reduce((a,x)=>a+x,0)/act.length);
+  return top('進度看板')+`<h1>進度看板</h1><p class="lede">樓棟 × 工序完成率。點格子修改數值，實際完成率按工序平均自動計算。</p>
+  <div class="tiles"><div class="tile bl"><small>計劃完成率</small><div class="big">${pa}<u>%</u></div></div><div class="tile ok"><small>實際完成率</small><div class="big">${aa}<u>%</u></div></div><div class="tile ${aa<pa?'bad':'ok'}"><small>偏差</small><div class="big">${aa-pa>0?'+':''}${aa-pa}<u>個百分點</u></div></div><div class="tile or"><small>落後樓棟</small><div class="big">${act.filter((a,i)=>a<g.plan[i]).length}<u>棟</u></div></div></div>
+  <section class="panel"><div class="row sp"><h2>樓棟 × 工序熱力表（%）</h2><button class="btn sm" data-act="pcsv">匯出 CSV</button></div><div class="scroll" style="margin-top:10px"><table class="heat"><thead><tr><th>樓棟</th>${PROC.map(p=>`<th class="n">${p}</th>`).join('')}</tr></thead><tbody>
+  ${g.b.map((b,i)=>`<tr><td class="nw">${esc(b)}</td>${g.v[i].map((v,j)=>`<td class="cell" tabindex="0" data-cell="${i},${j}" style="background:${heatBg(v)};color:${v>60?'#fff':'var(--ink)'}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${g.sample?'<p class="sample">示例數據，修改任一格後保存為你的數據。</p>':''}</section>
+  <section class="panel"><h2>樓棟進度跟蹤</h2><div class="scroll"><table class="stack"><thead><tr><th>樓棟</th><th class="n">計劃</th><th class="n">實際</th><th class="n">偏差</th><th>最慢工序</th><th>狀態</th></tr></thead><tbody>
+  ${g.b.map((b,i)=>{const d=act[i]-g.plan[i],mn=Math.min(...g.v[i]);return `<tr><td>${esc(b)}</td><td class="n"><button class="btn sm" data-plan="${i}">${g.plan[i]}%</button></td><td class="n">${act[i]}%</td><td class="n" style="color:${d<0?'var(--bad)':'var(--ok)'}">${d>0?'+':''}${d}</td><td>${PROC[g.v[i].indexOf(mn)]}（${mn}%）</td><td><span class="tag ${d<=-4?'bad':d<0?'mid':'ok'}">${d<=-4?'需關注':d<0?'略落後':'正常'}</span></td></tr>`}).join('')}</tbody></table></div></section>`;
+}
+function askNum(title,val,cb){
+  $('#dform').innerHTML=`<header><h2>${esc(title)}</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="nv">完成率 (%)<input id="nv" type="number" min="0" max="100" inputmode="numeric" value="${val}"></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="num">儲存</button></div>`;
+  editing=null;numCb=cb;$('#dlg').showModal();$('#nv').select();
+}
+let numCb=null;
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='num'&&numCb){const v=Math.max(0,Math.min(100,Math.round(num($('#nv').value))));numCb(v);numCb=null}});
+
+
+/* ---------- construction process ---------- */
+const PRC={
+ '樓板預留套管':[{t:'測量定位',k:'依施工圖放軸線，確定套管中心並在模板上做十字標記',s:'中心偏差 ≤ 10 mm',w:'未扣減裝修面層導致標高錯位'},{t:'套管固定',k:'套管與板鋼筋綁紮或點焊固定，管內填充防堵塞',s:'垂直度 ≤ 3 mm，頂部高出完成面 20–50 mm',w:'振搗時套管移位、漏漿'},{t:'澆築前復核',k:'復核位置、標高、型號，拍照留存後簽認',s:'與機電深化圖逐一核對',w:'遺漏套管需後鑿洞'}],
+ '框架柱鋼筋綁紮':[{t:'套柱箍筋',k:'按圖紙間距算好箍筋數量，先套在下層伸出的搭接筋上',s:'箍筋規格、數量符合設計',w:'箍筋數量不足'},{t:'連接豎向筋',k:'機械連接或電渣壓力焊，接頭錯開',s:'同一截面接頭率 ≤ 50%',w:'接頭位置在加密區'},{t:'畫箍筋間距線',k:'在對角主筋上用粉筆畫出箍筋位置',s:'加密區範圍按 max(Hn/6, hc, 500)',w:'加密區長度不足'},{t:'綁箍筋',k:'由上往下綁，箍筋彎鉤疊合處沿柱四角錯開',s:'135° 彎鉤，平直段 10d',w:'彎鉤角度不足'},{t:'保護層墊塊',k:'墊塊綁在柱主筋外側，間距約 1 m',s:'保護層偏差 ±5 mm',w:'墊塊漏放導致露筋'}],
+ '梁板混凝土澆築':[{t:'澆前檢查',k:'鋼筋、模板驗收合格，澆築令簽發，清理模內雜物並濕潤',s:'技術交底已完成',w:'模內垃圾未清'},{t:'分層澆築',k:'梁板同時澆築，由一端開始，梁內分層推進',s:'每層厚度 ≤ 500 mm',w:'澆築間歇超時產生冷縫'},{t:'振搗',k:'插入式振搗器快插慢拔，板面用平板振搗器',s:'插點間距 ≤ 1.5 倍作用半徑',w:'過振離析或漏振蜂窩'},{t:'收面',k:'刮槓找平，初凝前二次抹壓',s:'平整度 ≤ 8 mm',w:'表面收縮裂縫'},{t:'養護',k:'澆築後 12 h 內覆蓋澆水養護',s:'普通硅酸鹽水泥 ≥ 7 d',w:'早期失水開裂'}]
+};
+let prc='樓板預留套管',pst=0;
+function sleeveSvg(st){
+  const hl=i=>i===st?'var(--or)':'var(--mute)';
+  return `<svg viewBox="0 0 640 260" role="img" aria-label="樓板預留套管剖面示意" style="width:100%;height:auto;display:block">
+  <rect x="20" y="120" width="600" height="60" fill="color-mix(in srgb,var(--mute) 18%,var(--bg))" stroke="var(--mute)"/>
+  <rect x="20" y="180" width="600" height="14" fill="color-mix(in srgb,var(--or) 25%,var(--bg))"/>
+  ${Array.from({length:24},(_,i)=>`<circle cx="${36+i*25}" cy="162" r="4" fill="var(--bl)"/><circle cx="${36+i*25}" cy="136" r="4" fill="var(--bl)"/>`).join('')}
+  <line x1="320" y1="20" x2="320" y2="230" stroke="${hl(0)}" stroke-dasharray="8 5" stroke-width="${st===0?2.5:1.2}"/>
+  <text x="330" y="36" style="fill:${hl(0)}">套管中心線</text>
+  <rect x="296" y="100" width="48" height="94" fill="color-mix(in srgb,var(--or) ${st>=1?55:20}%,var(--bg))" stroke="${hl(1)}" stroke-width="${st===1?3:1.5}"/>
+  <text x="352" y="96" style="fill:${hl(1)}">高出完成面 20–50</text>
+  ${st>=1?'<path d="M290 150l-14 -4M350 150l14 -4" stroke="var(--ink)" stroke-width="2"/>':''}
+  <text x="30" y="112">板面</text><text x="30" y="214">底模</text>
+  ${st===2?'<path d="M296 236h48M296 230v12M344 230v12" stroke="var(--or)" stroke-width="2"/><text x="360" y="244" style="fill:var(--or)">復核：位置・標高・尺寸</text>':''}
+  </svg>`;
+}
+function procView(){
+  const S2=PRC[prc],s=S2[pst];
+  return top('施工工序')+`<h1>施工工序</h1><p class="lede">關鍵工序分步交底：每步看操作要點、控制標準和常見問題。</p>
+  <section class="panel"><div class="row">${Object.keys(PRC).map(p=>`<button class="chip" data-prc="${p}" aria-pressed="${p===prc}">${p}</button>`).join('')}</div>
+  <div class="steps">${S2.map((x,i)=>`<button data-pst="${i}" aria-pressed="${i===pst}"><b>步驟 ${i+1}</b>${x.t}</button>`).join('')}</div>
+  <div class="grid2">${prc==='樓板預留套管'?`<div>${sleeveSvg(pst)}</div>`:`<div class="tile or" style="display:grid;place-content:center;text-align:center;min-height:220px"><div class="big" style="font-size:64px">${pst+1}<u>/ ${S2.length}</u></div><b>${s.t}</b></div>`}
+  <dl class="kv"><dt>操作要點</dt><dd>${s.k}</dd><dt>控制標準</dt><dd>${s.s}</dd><dt>常見問題</dt><dd>${s.w}</dd></dl></div>
+  <div class="row sp" style="margin-top:14px"><button class="btn" data-act="pprev" ${pst?'':'disabled'}>上一步</button><div class="bar" style="flex:1;max-width:320px"><i style="width:${100*(pst+1)/S2.length}%;background:var(--or)"></i></div><button class="btn pri" data-act="pnext" ${pst<S2.length-1?'':'disabled'}>下一步</button></div>
+  <p class="hint">標準值取常見規範做法，實際以設計文件、施工方案及現行規範為準。</p></section>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  renderNav();
+  const mn=$('#main');
+  if(view==='home')mn.innerHTML=homeView();
+  else if(view==='qty'){mn.innerHTML=qtyView();updQty();updBars();const k=$('#sk').value;['l1','l2','l3'].forEach((id,i)=>$('#'+id).textContent=SK[k][i]);updSingle()}
+  else if(view==='chk')mn.innerHTML=chkView();
+  else if(view==='prog')mn.innerHTML=progView();
+  else if(view==='proc')mn.innerHTML=procView();
+  else if(M[view])mn.innerHTML=modView(view);
+}
+function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';view=v;$('#sheet').classList.remove('open');if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,tr[data-edit],tr[data-ckopen],td.cell');if(!t)return;
+  const d=t.dataset;
+  if(d.go)return go(d.go);
+  if(d.edit)return openEdit(d.m,d.edit);
+  if(d.flt){flt[d.m]=d.flt;return render()}
+  if(d.tpl){chkSel.tpl=d.tpl;return render()}
+  if(d.prc){prc=d.prc;pst=0;return render()}
+  if(d.pst){pst=+d.pst;return render()}
+  if(d.bt){BT=d.bt;return render()}
+  if(d.ckopen){chkOpen=d.ckopen;render();return $('#main .panel:nth-of-type(2)')?.scrollIntoView({behavior:'smooth'})}
+  if(d.cell){const [i,j]=d.cell.split(',').map(Number);const g=progGrid();return askNum(`${g.b[i]}・${PROC[j]}`,g.v[i][j],v=>{put({id:'pgc'+i+'x'+j,mod:'pgc',i,j,v,title:`${g.b[i]}・${PROC[j]} ${v}%`});render()})}
+  if(d.plan){const i=+d.plan,g=progGrid();return askNum(`${g.b[i]} 計劃完成率`,g.plan[i],v=>{put({id:'pgp'+i,mod:'pgp',i,v,title:`${g.b[i]} 計劃 ${v}%`});render()})}
+  if(d.ck!=null){const r=getOne(chkOpen);if(!r)return;const it=r.items[+d.ck];it.r=it.r===d.v?'':d.v;put(r);return render()}
+  const a=d.act;if(!a)return;
+  if(a==='more')return $('#sheet').classList.toggle('open');
+  if(a==='sync')return syncDialog();
+  if(a==='gin')return drvDo(()=>DRV.signIn(),'已登入');
+  if(a==='gout'){DRV.signOut();return syncDialog()}
+  if(a==='gsync')return drvDo(()=>DRV.syncNow());
+  if(a==='gnew')return drvDo(()=>DRV.createProject(cfg().name,S.items.map(x=>Object.assign({},x))),'已在雲端硬碟建立項目資料檔');
+  if(a==='gpick')return drvDo(async()=>{$('#dlg').close('cancel');await DRV.pickProject()},'已開啟團隊資料檔');
+  if(a==='glink'){const id=DRV.fileIdFromLink($('#glink').value);if(!id)return toast('看不懂這個連結');return drvDo(()=>DRV.openFile(id),'已開啟資料檔')}
+  if(a==='gswitch'){DRV.disconnect();return syncDialog()}
+  if(a==='jexp')return saveFile(`土建工作台_${cfg().name}_${today()}.json`,JSON.stringify({app:'ctw',v:1,exportedAt:new Date().toISOString(),items:S.items},null,1));
+  if(a==='pwa'){if(instEvt){instEvt.prompt();instEvt=null}return}
+  if(a==='add')return openEdit(d.m);
+  if(a==='addlog'){const ex=real('log').find(r=>r.date===today());return ex?openEdit('log',ex.id):openEdit('log',null,{date:today()})}
+  if(a==='del'){const it=getOne(editing.id);$('#dlg').close('cancel');del(it.id);render();return toast('已刪除',()=>{put(it);render()})}
+  if(a==='csv'){const m=d.m,rows=filtered(m);return saveFile(`${M[m].t}_${today()}.csv`,csv([M[m].f.map(f=>f.l),...rows.map(r=>M[m].f.map(f=>r[f.k]))]))}
+  if(a==='proj'){$('#dform').innerHTML=`<header><h2>項目設定</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="pn">項目名稱<input id="pn" value="${esc(cfg().name)}" required></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="proj">儲存</button></div>`;editing=null;return $('#dlg').showModal()}
+  if(a==='week'){const w=dAdd(-7),all=list('iss'),nw=all.filter(r=>r.found>=w),cl=all.filter(r=>r.status==='已關閉'),op=all.filter(r=>r.status!=='已關閉'),od=op.filter(r=>r.due&&r.due<today());
+    $('#rep').textContent=`${cfg().name} 現場問題週報（${w} 至 ${today()}）\n本週新增 ${nw.length} 項，累計已關閉 ${cl.length} 項，待閉合 ${op.length} 項，其中逾期 ${od.length} 項。\n\n待閉合問題：\n${op.map((r,i)=>`${i+1}. [${r.type}] ${r.desc}（${r.loc}）責任：${r.owner||'—'}，期限 ${r.due}${r.due<today()?'，已逾期':''}${r.note?'。進展：'+r.note:''}`).join('\n')||'無'}\n\n下週要求：逾期項 48 小時內閉合並附整改照片。`;return}
+  if(a==='copyrep'){return navigator.clipboard.writeText($('#rep').textContent).then(()=>toast('已複製週報'),()=>toast('複製失敗，請手動選取'))}
+  if(a==='qreset'){QV=Object.assign({},QD);try{localStorage.removeItem('ctw-qty')}catch(e){}return render()}
+  if(a==='qcsv'){const r=qcalc(QV);const rows=[['計算範圍',QV.qname],['X 向柱距',QV.qx],['Y 向柱距',QV.qy],['層數',r.N],['層高 m',QV.qh],['柱 b×h',QV.cb+'×'+QV.ch],['梁 b×h',QV.bb+'×'+QV.bh],['板厚',QV.st],['混凝土等級',QV.gr],[],['構件','混凝土 m³','鋼筋 t','模板 m²'],...[['柱',r.c],['梁',r.b],['板',r.s]].map(([n,o])=>[n,(o.v*r.N).toFixed(2),(o.r*r.N).toFixed(3),(o.f*r.N).toFixed(1)]),['合計',r.tot.v.toFixed(2),r.tot.r.toFixed(3),r.tot.f.toFixed(1)]];return saveFile(`工程量_${QV.qname}_${today()}.csv`,csv(rows))}
+  if(a==='qsave'){const r=qcalc(QV);put({id:uid('qty'),mod:'qty',name:QV.qname,kind:'整體估算',params:`X ${QV.qx}｜Y ${QV.qy}｜${r.N} 層×${QV.qh} m｜${QV.gr}`,conc:+r.tot.v.toFixed(2),rebar:+r.tot.r.toFixed(3),form:+r.tot.f.toFixed(1),date:today(),status:'一致'});toast('已存入復核記錄');return render()}
+  if(a==='bgen'){const v=BGV[BT];const rows=BG[BT].gen(v);if(!rows.length)return toast('沒有可識別的配筋，格式如 3Φ22、Φ8@100/200');rows.forEach(x=>BARS.push({m:v.nm||BT,p:x.p,d:x.d,L:+x.L.toFixed(3),n:x.n,k:num(v.k)||1}));saveBars();updBars();return toast(`已加入 ${rows.length} 行`)}
+  if(a==='bdel'){const i=+d.i,old=BARS[i];BARS.splice(i,1);saveBars();updBars();return toast('已刪除一行',()=>{BARS.splice(i,0,old);saveBars();updBars()})}
+  if(a==='bclr'){const old=BARS.slice();BARS=[];saveBars();updBars();return toast('已清空明細',()=>{BARS=old;saveBars();updBars()})}
+  if(a==='bcsv'){const s=barSum();return saveFile(`鋼筋明細_${today()}.csv`,csv([['構件','部位','規格','單根長 m','根數/件','件數','總長 m','重量 kg'],...BARS.map(b=>[b.m,b.p,'Φ'+b.d,b.L,b.n,b.k,(num(b.L)*num(b.n)*num(b.k)).toFixed(2),barW(b).toFixed(2)]),[],['規格','單位重 kg/m','總長 m','重量 kg'],...s.map(x=>['Φ'+x[0],uw(x[0]).toFixed(3),x[1].toFixed(2),x[2].toFixed(2)]),['合計','','',s.reduce((a,x)=>a+x[2],0).toFixed(2)]]))}
+  if(a==='bsave'){const s=barSum(),tot=s.reduce((a,x)=>a+x[2],0);if(!tot)return toast('明細是空的');const nms=[...new Set(BARS.map(b=>b.m))];put({id:uid('qty'),mod:'qty',name:'鋼筋明細：'+nms.slice(0,4).join('、')+(nms.length>4?' 等':''),kind:'整體估算',params:s.map(x=>`Φ${x[0]} ${fx(x[2]/1000,3)}t`).join('｜'),conc:'',rebar:+(tot/1000).toFixed(3),form:'',date:today(),status:'一致'});toast('已存入復核記錄');return render()}
+  if(a==='spreset'){SPL=JSON.parse(JSON.stringify(SPL0));sv('ctw-split',SPL);return updQty()}
+  if(a==='ssave'){const s=single();put({id:uid('qty'),mod:'qty',name:s.k,kind:s.k,params:s.p,conc:+s.V.toFixed(3),rebar:+s.R.toFixed(3),form:+s.F.toFixed(2),date:today(),status:'一致'});toast('已存入復核記錄');return render()}
+  if(a==='ckgen'){const title=`${chkSel.b} ${chkSel.f} ${chkSel.part} ${chkSel.tpl}驗收清單`;const r={id:uid('chk'),mod:'chk',title,tpl:chkSel.tpl,date:nowStr(),items:TPL[chkSel.tpl].map(t=>({t,r:'',note:''}))};put(r);chkOpen=r.id;toast('已生成清單');return render()}
+  if(a==='ckclose'){chkOpen=null;return render()}
+  if(a==='ckdel'){const r=getOne(chkOpen);del(chkOpen);chkOpen=null;render();return toast('已刪除清單',()=>{put(r);chkOpen=r.id;render()})}
+  if(a==='ckcsv'){const r=getOne(chkOpen);return saveFile(`${r.title}.csv`,csv([['序號','檢查項目','結果','說明'],...r.items.map((i,n)=>[n+1,i.t,i.r==='ok'?'合格':i.r==='ng'?'不合格':'未檢',i.note])]))}
+  if(a==='ckcopy'){return navigator.clipboard.writeText(ckText(getOne(chkOpen))).then(()=>toast('已複製'),()=>toast('複製失敗'))}
+  if(a==='ckiss'){const r=getOne(chkOpen),ng=r.items.filter(i=>i.r==='ng'&&!i.sent);ng.forEach(i=>{put({id:uid('iss'),mod:'iss',desc:i.t+(i.note?'：'+i.note:''),type:'質量缺陷',loc:r.title.split(' ').slice(0,3).join(' '),found:today(),due:dAdd(3),owner:'',status:'待整改',note:'來自'+r.tpl+'驗收清單'});i.sent=1});put(r);render();return toast(ng.length?`已建立 ${ng.length} 項現場問題`:'沒有新的不合格項')}
+  if(a==='pprev'){pst=Math.max(0,pst-1);return render()}
+  if(a==='pnext'){pst++;return render()}
+});
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg();put({id:'cfg',mod:'cfg',name:$('#pn').value.trim()||c.name});render()}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)safeRender()},50));
+$('#dlg').addEventListener('close',()=>setTimeout(()=>{if(S.pending)safeRender()},0));
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-edit],tr[data-ckopen],td.cell'))e.target.click()});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.q){QV[t.dataset.q]=t.type==='number'?t.value:t.value;try{localStorage.setItem('ctw-qty',JSON.stringify(QV))}catch(x){}updQty();return}
+  if(t.id&&t.id.startsWith('q-')){const m=t.id.slice(2);q[m]=t.value;$('#tb-'+m).innerHTML=table(m,filtered(m));return}
+  if(['s1','s2','s3','s4'].includes(t.id))return updSingle();
+  if(t.dataset.bg){BGV[BT][t.dataset.bg]=t.value;sv('ctw-bgv',BGV);return}
+  if(t.dataset.bar){const [i,k]=t.dataset.bar.split('|');BARS[+i][k]=num(t.value);saveBars();return updBarSum()}
+  if(t.dataset.sp){const [c,dd]=t.dataset.sp.split('|');SPL[c][dd]=num(t.value);sv('ctw-split',SPL);clearTimeout(t._t);t._t=setTimeout(()=>{const op=$('details.sp')?.open;const id=t.getAttribute('data-sp');updQty();if(op){$('details.sp').open=true;const n=document.querySelector(`[data-sp="${id}"]`);if(n){n.focus();const L=n.value.length;try{n.setSelectionRange(L,L)}catch(e){}}}},500);return}
+  if(t.dataset.cknote!=null){const r=getOne(chkOpen);r.items[+t.dataset.cknote].note=t.value;clearTimeout(t._t);t._t=setTimeout(()=>put(r),600);return}
+  if(t.id==='cf1')chkSel.f=t.value;if(t.id==='cp1')chkSel.part=t.value;
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='jimp'&&t.files&&t.files[0]){t.files[0].text().then(importJson);t.value='';return}
+  if(t.id==='sk'){const k=t.value;['l1','l2','l3'].forEach((id,i)=>$('#'+id).textContent=SK[k][i]);$('#s4').value=SK[k][3];updSingle()}
+  if(t.id==='cb1')chkSel.b=t.value;});
+document.addEventListener('click',e=>{if(!e.target.closest('#sheet,[data-act=more]'))$('#sheet').classList.remove('open')},true);
+
+go(location.hash.slice(1)||'home');
+
+/* ---------- Google Drive (GitHub version) ---------- */
+if(DRV){
+  DRV.onChange((items,info)=>{S.drv=info;if(info.fileId){S.items=items;S.mode='drive';S.me=info.user&&info.user.email||null;if(info.user)S.names[info.user.email]=info.user.name;saveLocal()}else if(S.mode==='drive')S.mode='local';
+    if($('#dlg').open&&$('.sync')){syncDialog();S.pending=true}else safeRender()});
+  DRV.init(CFG);DRV.resume();
+}
+if(!IN_CLAUDE){
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;const b=$('#installBtn');b.hidden=false;b.textContent='安裝為 App';b.onclick=()=>{if(instEvt){instEvt.prompt();instEvt=null;b.hidden=true}}});
+}
+
+/* ---------- capabilities: cloud sync, downloads, desktop install ---------- */
+(async()=>{
+  try{dl=await window.claude?.use?.('downloads')}catch(e){}
+  try{const dk=await window.claude?.use?.('desktop');const st=await dk?.install?.state?.();const b=$('#installBtn');
+    if(st==='available'){b.hidden=false;b.onclick=()=>dk.install.request().catch(()=>{})}else if(st==='installed'&&dk.install.open){b.hidden=false;b.textContent='在桌面應用中開啟';b.onclick=()=>dk.install.open()}}catch(e){}
+})();
+(async()=>{
+  try{
+    const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');if(!db)return;
+    S.user=user;S.me=user?await user.id():null;
+    const cw=user?await user.can('data.write'):null;S.ro=cw===false;document.body.classList.toggle('ro',S.ro);
+    const owner=user?await user.isOwner():false;
+    S.col=db.collection('items');
+    let first=true;
+    S.col.onSnapshot(async snap=>{
+      if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+      const remote=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+      if(first&&!remote.length&&owner&&!S.ro&&!(snap.metadata&&snap.metadata.fromCache)){
+        first=false;let mine=[];
+        try{if(S.me){const ps=await db.collection('data/users/'+S.me).get();mine=ps.docs.map(d=>Object.assign({},d.data(),{id:d.id}))}}catch(e){}
+        if(!mine.length)mine=S.items;
+        if(mine.length){for(const it of mine){if(S.me&&!it.by)it.by=S.me;try{await S.col.doc(it.id).set(clean(it))}catch(e){}}toast('已把你的資料搬到團隊共用空間')}
+        return;
+      }
+      S.items=remote;first=false;S.mode='cloud';saveLocal();
+      safeRender();loadNames();
+    },()=>{S.col=null;S.mode='local';safeRender()});
+  }catch(e){S.col=null}
+})();
+}
+</script>
+</body>
+</html>
