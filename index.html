@@ -421,9 +421,9 @@ function projList(){
     return l.map(p=>({id:p.id,name:p.id===S.pid?cfg().name:p.name,cur:p.id===S.pid,arch:!!p.archived,sub:p.ts?'更新於 '+new Date(p.ts).toLocaleDateString('zh-TW'):''}))}
   const l=lsGet('ctw-projects',[]);if(!l.some(p=>p.id==='main'))l.unshift({id:'main',name:S.pnames.main||cfg().name});
   return l.map(p=>({id:p.id,name:p.id===S.pid?cfg().name:p.name,cur:p.id===S.pid,sub:'存在這台裝置'}))}
-function rememberName(name){S.pnames[S.pid]=name;lsSet('ctw-pnames',S.pnames);
+function rememberName(name,fromUser){S.pnames[S.pid]=name;lsSet('ctw-pnames',S.pnames);
   const m=pmode();
-  if(m==='drive')DRV.setName(name);
+  if(m==='drive'){DRV.setName(name);if(fromUser)DRV.renameFile(name).then(ok=>{if(ok)toast('已同步更新雲端硬碟檔名')},()=>toast('工程已改名；雲端硬碟檔名沒有更新，可在雲端硬碟手動改'))}
   else if(m==='cloud'&&S.db)S.db.collection('projects').doc(S.pid).set({name,ts:Date.now(),by:S.me||'',archived:0}).catch(()=>{});
   else{const l=lsGet('ctw-projects',[]);const p=l.find(x=>x.id===S.pid);if(p)p.name=name;else l.push({id:S.pid,name});lsSet('ctw-projects',l)}}
 function switchProj(id){const m=pmode();chkOpen=null;
@@ -809,7 +809,7 @@ document.addEventListener('click',e=>{
   if(a==='pprev'){pst=Math.max(0,pst-1);return render()}
   if(a==='pnext'){pst++;return render()}
 });
-$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n);render()}});
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n,n!==c.name);render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)safeRender()},50));
 $('#dlg').addEventListener('close',()=>setTimeout(()=>{if(S.pending)safeRender()},0));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-edit],tr[data-ckopen],td.cell'))e.target.click()});

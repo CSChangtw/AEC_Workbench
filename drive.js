@@ -317,6 +317,14 @@
     },
     forget(id) { if (id === st.fileId) return false; delete st.files[id]; persist(); return true; },
     setName(name) { if (st.fileId && name && st.fileName !== name) { st.fileName = name; persist(); } },
+    // the person renamed the project: rename its Drive file too (needs a valid sign-in; otherwise left as is)
+    async renameFile(name) {
+      if (!st.fileId || !name || !st.token || Date.now() >= st.tokenExp) return false;
+      const r = await call(API + '/files/' + encodeURIComponent(st.fileId) + '?supportsAllDrives=true&fields=id,name', {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json; charset=UTF-8' }, body: JSON.stringify({ name: '土建工作台-' + name + '.json' })
+      });
+      st.fileName = name; persist(); return !!r;
+    },
     put(item) { if (!st.fileId) return; st.pending[item.id] = item; persist(); schedule(); },
     del(id) { if (!st.fileId) return; st.pending[id] = { id: id, del: 1, ts: Date.now(), by: st.user && st.user.email || '' }; persist(); schedule(); },
     syncNow() { return sync(); },
