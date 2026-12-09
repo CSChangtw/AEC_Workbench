@@ -90,20 +90,30 @@
     if (window.google && google.accounts && google.accounts.oauth2) return;
     await loadScript('https://accounts.google.com/gsi/client');
   }
+  function gisReady() { return !!(window.google && google.accounts && google.accounts.oauth2); }
+  const POPUP_MSG = {
+    popup_failed_to_open: '瀏覽器擋住了 Google 登入視窗：請在網址列允許彈出式視窗後再按一次登入',
+    popup_closed: '登入視窗已關閉，尚未完成登入',
+    unknown: '登入沒有完成，請再試一次'
+  };
+  // must run inside the click: open the popup synchronously when the Google script is already loaded
   function requestToken(prompt) {
-    return new Promise(async (res, rej) => {
-      try { await ensureGis(); } catch (e) { return rej(e); }
-      if (!st.tokenClient) {
-        st.tokenClient = google.accounts.oauth2.initTokenClient({ client_id: st.cfg.clientId, scope: SCOPE, callback: () => {} });
-      }
-      st.tokenClient.callback = r => {
-        if (r.error) return rej(new Error(r.error_description || r.error));
-        st.token = r.access_token; st.tokenExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
-        try { sessionStorage.setItem(KEY + '-t', JSON.stringify({ t: st.token, e: st.tokenExp })); } catch (e) { /* ignore */ }
-        res(st.token);
+    return new Promise((res, rej) => {
+      const go = () => {
+        if (!st.tokenClient) {
+          st.tokenClient = google.accounts.oauth2.initTokenClient({ client_id: st.cfg.clientId, scope: SCOPE, callback: () => {} });
+        }
+        st.tokenClient.callback = r => {
+          if (r.error) return rej(new Error(r.error === 'access_denied' ? '已拒絕授權，或這個帳號不在測試使用者名單中' : (r.error_description || r.error)));
+          st.token = r.access_token; st.tokenExp = Date.now() + (Number(r.expires_in || 3600) - 60) * 1000;
+          try { sessionStorage.setItem(KEY + '-t', JSON.stringify({ t: st.token, e: st.tokenExp })); } catch (e) { /* ignore */ }
+          res(st.token);
+        };
+        st.tokenClient.error_callback = e => rej(new Error(POPUP_MSG[e && e.type] || POPUP_MSG.unknown));
+        st.tokenClient.requestAccessToken({ prompt: prompt, hint: st.user && st.user.email || undefined });
       };
-      st.tokenClient.error_callback = e => rej(new Error((e && e.type) || '登入已取消'));
-      st.tokenClient.requestAccessToken({ prompt: prompt, hint: st.user && st.user.email || undefined });
+      if (gisReady()) go();
+      else ensureGis().then(go, () => rej(new Error('無法載入 Google 登入元件，請檢查網路後再試')));
     });
   }
   // background calls never open a popup (browsers block it); signIn() does that on a click
@@ -225,6 +235,7 @@
     init(cfg) {
       st.cfg = cfg || {};
       load();
+      if (st.cfg.clientId) ensureGis().catch(() => {}); // preload so a click can open the sign-in popup at once
       window.addEventListener('online', () => schedule(0));
       document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
       st.pollT = setInterval(poll, Math.max(10, Number(st.cfg.pollSeconds || 20)) * 1000);
