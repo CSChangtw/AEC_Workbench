@@ -14,24 +14,39 @@
 
   const st = {
     cfg: null, token: null, tokenExp: 0, tokenClient: null, user: null,
-    fileId: null, fileName: '', version: null, cache: {}, pending: {}, written: {},
+    fileId: null, fileName: '', version: null, cache: {}, pending: {}, written: {}, files: {},
     busy: false, again: false, lastSync: 0, error: '', listeners: [], pollT: null, pickerReady: null
   };
 
-  /* ---------- persistence ---------- */
+  /* ---------- persistence: one state per data file (= one project) ---------- */
+  function stash() {
+    if (st.fileId) st.files[st.fileId] = { name: st.fileName, cache: st.cache, pending: st.pending, version: st.version, lastSync: st.lastSync };
+  }
+  function unstash(id) {
+    const f = st.files[id] || {};
+    st.fileId = id; st.fileName = f.name || ''; st.cache = f.cache || {}; st.pending = f.pending || {};
+    st.version = f.version || null; st.lastSync = f.lastSync || 0; st.written = {}; st.error = '';
+  }
   function load() {
     try {
       const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-      st.fileId = s.fileId || null; st.fileName = s.fileName || ''; st.cache = s.cache || {};
-      st.pending = s.pending || {}; st.user = s.user || null; st.version = s.version || null; st.lastSync = s.lastSync || 0;
+      st.user = s.user || null;
+      if (s.files) st.files = s.files;
+      else if (s.fileId) st.files = { [s.fileId]: { name: s.fileName, cache: s.cache, pending: s.pending, version: s.version, lastSync: s.lastSync } };
+      if (s.fileId && st.files[s.fileId]) unstash(s.fileId);
       const t = JSON.parse(sessionStorage.getItem(KEY + '-t') || 'null');
       if (t && t.e > Date.now()) { st.token = t.t; st.tokenExp = t.e; }
     } catch (e) { /* ignore */ }
   }
   function persist() {
-    try {
-      localStorage.setItem(KEY, JSON.stringify({ fileId: st.fileId, fileName: st.fileName, cache: st.cache, pending: st.pending, user: st.user, version: st.version, lastSync: st.lastSync }));
-    } catch (e) { /* quota: ignore */ }
+    stash();
+    try { localStorage.setItem(KEY, JSON.stringify({ fileId: st.fileId, user: st.user, files: st.files })); } catch (e) { /* quota: ignore */ }
+  }
+  async function idle() { for (let i = 0; st.busy && i < 100; i++) await new Promise(r => setTimeout(r, 100)); }
+  // before leaving a project, send its queued edits (if signed in); what cannot be sent stays queued for that project
+  async function flush() {
+    await idle();
+    if (st.fileId && Object.keys(st.pending).length && st.token && Date.now() < st.tokenExp) { clearTimeout(syncT); await sync(); await idle(); }
   }
 
   /* ---------- events ---------- */
@@ -150,10 +165,12 @@
   /* ---------- sync ---------- */
   async function sync() {
     if (!st.fileId) return;
+    const fid = st.fileId;
     if (st.busy) { st.again = true; return; }
     st.busy = true; st.error = ''; emit();
     try {
-      const remote = toMap((await download(st.fileId)).items);
+      const remote = toMap((await download(fid)).items);
+      if (st.fileId !== fid) return;
       // a write of ours that someone else's write replaced: send it again
       for (const id in st.written) {
         const w = st.written[id];
@@ -163,12 +180,12 @@
       const sending = Object.assign({}, st.pending);
       if (Object.keys(sending).length) {
         const merged = prune(mergeMaps(remote, sending));
-        const res = await upload(st.fileId, Object.values(merged));
+        const res = await upload(fid, Object.values(merged));
         st.version = res.version || null;
         for (const id in sending) if (st.pending[id] === sending[id]) delete st.pending[id];
         st.written = sending;
         st.cache = merged;
-        setTimeout(sync, 4000); // confirm nobody overwrote us
+        setTimeout(() => { if (st.fileId === fid) sync(); }, 4000); // confirm nobody overwrote us
       } else {
         st.cache = remote;
         try { st.version = (await meta(st.fileId)).version || st.version; } catch (e) { /* ignore */ }
@@ -238,9 +255,10 @@
     async createProject(name, items) {
       await token();
       if (!st.user) await aboutMe();
+      await flush();
       const f = await createFile('土建工作台-' + name + '.json', items || []);
-      st.fileId = f.id; st.fileName = f.name; st.version = f.version || null;
-      st.cache = toMap(items || []); st.pending = {}; st.written = {}; st.lastSync = Date.now();
+      stash(); unstash(f.id);
+      st.fileName = name; st.version = f.version || null; st.cache = toMap(items || []); st.lastSync = Date.now();
       persist(); emit(); return f;
     },
     async pickProject() {
@@ -266,16 +284,28 @@
       const m = await meta(id);
       if (m.trashed) throw new Error('這個檔案在垃圾桶中');
       await download(id); // validates format
-      // keep unsent local edits only if they belong to the same file
-      if (st.fileId !== id) { st.pending = {}; st.cache = {}; }
-      st.fileId = id; st.fileName = name || m.name; st.version = null;
+      if (st.fileId !== id) await flush();
+      if (st.fileId !== id) { stash(); unstash(id); }
+      if (!st.fileName) st.fileName = (name || m.name || '').replace(/^土建工作台-|\.json$/g, '');
       persist(); await sync();
     },
     fileIdFromLink(s) {
       const m = String(s).match(/\/d\/([\w-]{20,})/) || String(s).match(/[?&]id=([\w-]{20,})/) || String(s).match(/^([\w-]{20,})$/);
       return m ? m[1] : null;
     },
-    disconnect() { st.fileId = null; st.fileName = ''; st.cache = {}; st.pending = {}; st.written = {}; st.version = null; persist(); emit(); },
+    disconnect() { stash(); st.fileId = null; st.fileName = ''; st.cache = {}; st.pending = {}; st.written = {}; st.version = null; persist(); emit(); },
+    projects() {
+      stash();
+      return Object.keys(st.files).map(id => { const f = st.files[id]; return { id: id, name: f.name || '未命名工程', lastSync: f.lastSync || 0, pending: Object.keys(f.pending || {}).length }; });
+    },
+    async switchTo(id) {
+      if (!st.files[id] || id === st.fileId) return;
+      await flush(); stash(); unstash(id); persist(); emit();
+      if (st.token && Date.now() < st.tokenExp) await sync();
+      else { st.error = '點同步狀態，以 Google 帳號登入後繼續同步'; emit(); }
+    },
+    forget(id) { if (id === st.fileId) return false; delete st.files[id]; persist(); return true; },
+    setName(name) { if (st.fileId && name && st.fileName !== name) { st.fileName = name; persist(); } },
     put(item) { if (!st.fileId) return; st.pending[item.id] = item; persist(); schedule(); },
     del(id) { if (!st.fileId) return; st.pending[id] = { id: id, del: 1, ts: Date.now(), by: st.user && st.user.email || '' }; persist(); schedule(); },
     syncNow() { return sync(); },

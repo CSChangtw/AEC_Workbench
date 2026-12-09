@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>土建工程師工作台</title>
-<meta name="claude:search" content="土建工程師的日常工作台：工程量估算與復核、驗收清單生成、現場問題追蹤、進度熱力表、節點交付、分區任務、施工日誌、會議紀要、工程資料與 BIM 模型登記。輸入柱網、層高與混凝土等級即時算出混凝土、鋼筋與模板用量，鋼筋可按直徑規格分類，並有構件鋼筋翻樣明細，可匯出 CSV。電腦上為側邊欄應用，手機上為底部導航，團隊成員共用同一份項目資料（Claude.ai 或 Google 雲端硬碟）並同步，顯示誰最後修改，類似施工管理 App 或工地管理系統。">
+<meta name="claude:search" content="土建工程師的日常工作台：多工程管理與切換、工程量估算與復核、驗收清單生成、現場問題追蹤、進度熱力表、節點交付、分區任務、施工日誌、會議紀要、工程資料與 BIM 模型登記。輸入柱網、層高與混凝土等級即時算出混凝土、鋼筋與模板用量，鋼筋可按直徑規格分類，並有構件鋼筋翻樣明細，可匯出 CSV。電腦上為側邊欄應用，手機上為底部導航，團隊成員共用同一份項目資料（Claude.ai 或 Google 雲端硬碟）並同步，顯示誰最後修改，類似施工管理 App 或工地管理系統。">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#e2560b">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -191,7 +191,7 @@ table{font-size:14px}th,td{padding:7px 5px}
     <div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="12" width="30" height="20" rx="2" fill="var(--or)"/><path d="M7 12V4h20v8" fill="none" stroke="var(--ink)" stroke-width="2.4"/><path d="M8 18h6v8H8zM20 18h6v8h-6z" fill="#fff"/></svg><div><b>土建工作台</b><small>工程師日常工具</small></div></div>
     <nav id="nav"></nav>
     <div class="grow"></div>
-    <button class="proj" data-act="proj"><small>目前項目</small><span id="projName">濱江新城 A 區一期</span></button>
+    <button class="proj" data-act="proj"><small>目前工程・點此切換</small><span id="projName">濱江新城 A 區一期</span></button>
     <button class="btn sm" id="installBtn" hidden style="margin-top:8px">安裝為桌面應用</button>
   </aside>
   <main id="main" tabindex="-1"><p class="lede">載入中…</p></main>
@@ -286,8 +286,12 @@ const S={items:[],mode:'local',col:null,me:null,ro:false,user:null,names:{},pend
 const IN_CLAUDE=!!window.claude||/claude/i.test(location.hostname);
 const CFG=window.CTW_CONFIG||{};
 const DRV=(!IN_CLAUDE&&window.CTWDrive&&CFG.clientId)?window.CTWDrive:null;
-try{S.items=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S.items))}catch(e){}};
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const lsKey=pid=>pid==='main'?LS:LS+'-'+pid;
+S.pid=lsGet('ctw-pid','main');S.projects=[];S.pnames=lsGet('ctw-pnames',{});
+S.items=lsGet(lsKey(S.pid),[]);
+const saveLocal=()=>{if(S.mode==='drive')return;lsSet(lsKey(S.pid),S.items)};
 const clean=o=>{const r={};for(const k in o)if(k!=='id'&&k!=='sample')r[k]=o[k];return r};
 const putRaw=it=>{const i=S.items.findIndex(x=>x.id===it.id);if(i<0)S.items.push(it);else S.items[i]=it;saveLocal();
   if(S.col)S.col.doc(it.id).set(clean(it)).catch(()=>toast('雲端儲存失敗，已存於本機'));
@@ -302,7 +306,8 @@ const cfg=()=>getOne('cfg')||{id:'cfg',mod:'cfg',name:'濱江新城 A 區一期'
 
 /* ---------- toast ---------- */
 let tT,undoFn=null;
-function toast(msg,undo){$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),undo?6000:2600)}
+function toast(msg,undo){const tb=$('#toast'),host=$('#dlg').open?$('#dlg'):document.body;if(tb.parentNode!==host)host.appendChild(tb);$('#tmsg').textContent=msg;undoFn=undo||null;$('#tundo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tT);tT=setTimeout(()=>$('#toast').classList.remove('show'),undo?6000:2600)}
+$('#dlg').addEventListener('close',()=>{const tb=$('#toast');if(tb.parentNode!==document.body)document.body.appendChild(tb)});
 $('#tundo').onclick=()=>{if(undoFn)undoFn();$('#toast').classList.remove('show')};
 
 /* ---------- export ---------- */
@@ -319,7 +324,7 @@ let view='home';
 function renderNav(){
   $('#nav').innerHTML=VIEWS.map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
   $('#bnav').innerHTML=BN.map(k=>`<button class="bn" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${VIEWS.find(v=>v[0]===k)[1].replace('工程量復核','工程量').replace('項目總覽','總覽')}</button>`).join('')+`<button class="bn" data-act="more" ${BN.includes(view)?'':'aria-current="page"'}>${svgI('more')}更多</button>`;
-  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('')+`<button class="nav" data-act="proj">${svgI('docs')}工程名稱</button><button class="nav" data-act="sync">${svgI('prog')}資料與同步</button>`;
+  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('')+`<button class="nav" data-act="proj">${svgI('docs')}切換工程</button><button class="nav" data-act="sync">${svgI('prog')}資料與同步</button>`;
   $('#projName').textContent=cfg().name;
 }
 const hm=ts=>{const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -336,7 +341,7 @@ const who=id=>id?(S.names[id]||(S.items.find(x=>x.by===id&&x.byName)||{}).byName
 async function loadNames(){if(!S.user)return;const ids=[...new Set(S.items.map(x=>x.by).filter(Boolean))];if(!ids.length)return;try{const ps=await S.user.profiles(ids);let ch=false;for(const i of ids){const n=ps[i]&&ps[i].name||'團隊成員';if(S.names[i]!==n){S.names[i]=n;ch=true}}if(ch)safeRender()}catch(e){}}
 const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 function safeRender(){const a=document.activeElement;if($('#dlg').open||(a&&a.matches('#main input,#main textarea,#main select'))){S.pending=true;return}S.pending=false;render()}
-function top(t){return `<div class="top"><span class="crumb"><button class="lnk" data-act="proj" title="修改工程名稱">${esc(cfg().name)}</button> / ${t}</span>${syncPill()}</div>`}
+function top(t){return `<div class="top"><span class="crumb"><button class="lnk" data-act="proj" title="切換或修改工程">${esc(cfg().name)}</button> / ${t}</span>${syncPill()}</div>`}
 
 /* ---------- generic module view ---------- */
 const flt={},q={};
@@ -407,6 +412,44 @@ $('#dlg').addEventListener('close',()=>{
 });
 $('#dform').addEventListener('submit',e=>{const b=e.submitter;$('#dlg').returnValue=b&&b.value||'';});
 
+/* ---------- projects (multiple 工程) ---------- */
+const pmode=()=>S.mode==='drive'||(DRV&&S.drv&&(S.drv.fileId||S.drv.signedIn))?'drive':S.mode==='cloud'?'cloud':'local';
+function projList(){
+  const m=pmode();
+  if(m==='drive')return DRV.projects().map(p=>({id:p.id,name:p.name,cur:p.id===S.drv.fileId,sub:(p.lastSync?'同步於 '+new Date(p.lastSync).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步')+(p.pending?`・${p.pending} 筆待上傳`:'')}));
+  if(m==='cloud'){const l=S.projects.slice();if(!l.some(p=>p.id==='main'))l.unshift({id:'main',name:S.pnames.main||'原工程'});
+    return l.map(p=>({id:p.id,name:p.id===S.pid?cfg().name:p.name,cur:p.id===S.pid,arch:!!p.archived,sub:p.ts?'更新於 '+new Date(p.ts).toLocaleDateString('zh-TW'):''}))}
+  const l=lsGet('ctw-projects',[]);if(!l.some(p=>p.id==='main'))l.unshift({id:'main',name:S.pnames.main||cfg().name});
+  return l.map(p=>({id:p.id,name:p.id===S.pid?cfg().name:p.name,cur:p.id===S.pid,sub:'存在這台裝置'}))}
+function rememberName(name){S.pnames[S.pid]=name;lsSet('ctw-pnames',S.pnames);
+  const m=pmode();
+  if(m==='drive')DRV.setName(name);
+  else if(m==='cloud'&&S.db)S.db.collection('projects').doc(S.pid).set({name,ts:Date.now(),by:S.me||'',archived:0}).catch(()=>{});
+  else{const l=lsGet('ctw-projects',[]);const p=l.find(x=>x.id===S.pid);if(p)p.name=name;else l.push({id:S.pid,name});lsSet('ctw-projects',l)}}
+function switchProj(id){const m=pmode();chkOpen=null;
+  if(m==='drive')return drvDo(()=>DRV.switchTo(id));
+  S.pid=id;lsSet('ctw-pid',id);S.items=lsGet(lsKey(id),[]);
+  if(m==='cloud')cloudSub();
+  render();toast('已切換到「'+cfg().name+'」')}
+async function newProj(name){const m=pmode();const c={id:'cfg',mod:'cfg',name,ts:Date.now(),by:S.me||''};
+  if(m==='drive'){if(!S.drv.signedIn)return toast('請先登入 Google 帳號');return drvDo(()=>DRV.createProject(name,[c]),'已在雲端硬碟建立新工程')}
+  const id=uid('p');
+  if(m==='local'){const l=lsGet('ctw-projects',[]);if(!l.some(x=>x.id==='main'))l.unshift({id:'main',name:cfg().name});l.push({id,name});lsSet('ctw-projects',l)}
+  S.pid=id;lsSet('ctw-pid',id);S.items=[];
+  if(m==='cloud')cloudSub();
+  putRaw(c);rememberName(name);render();toast('已建立新工程「'+name+'」')}
+function projDialog(){
+  const l=projList(),m=pmode(),act=l.filter(p=>!p.arch),arch=l.filter(p=>p.arch);
+  const row=p=>`<div class="ck" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(p.name)}</b>${p.cur?' <span class="tag or">目前</span>':''}<br><span class="hint">${esc(p.sub||'')}</span></span><div class="row">${p.cur?'':`<button type="button" class="btn sm pri" data-pj="${esc(p.id)}">切換</button>`}${!p.cur&&m==='drive'?`<button type="button" class="btn sm" data-pjrm="${esc(p.id)}">從清單移除</button>`:''}${!p.cur&&m==='local'&&p.id!=='main'?`<button type="button" class="btn sm" data-pjrm="${esc(p.id)}">刪除</button>`:''}${!p.cur&&m==='cloud'&&p.id!=='main'?`<button type="button" class="btn sm" data-pjarch="${esc(p.id)}" data-v="${p.arch?0:1}">${p.arch?'還原':'封存'}</button>`:''}</div></div>`;
+  $('#dform').innerHTML=`<header><h2>工程</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header>
+  <div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pn">目前工程名稱<input id="pn" value="${esc(cfg().name)}" required></label><button class="btn" value="proj">儲存名稱</button></div>
+  <h2 style="margin-top:18px">切換工程（${act.length}）</h2>${act.map(row).join('')}
+  ${arch.length?`<details style="margin-top:8px"><summary class="hint" style="cursor:pointer;min-height:36px">已封存（${arch.length}）</summary>${arch.map(row).join('')}</details>`:''}
+  <h2 style="margin-top:18px">新增工程</h2><div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pnew">工程名稱<input id="pnew" placeholder="例如：2#樓 主體結構"></label><button type="button" class="btn pri" data-act="pjnew">建立</button></div>
+  <p class="hint">${m==='drive'?'每個工程是雲端硬碟裡的一個資料檔，建立後在雲端硬碟共用給同事即可。'+(S.drv&&S.drv.signedIn?'':'建立前請先登入 Google 帳號。'):m==='cloud'?'所有工程都和團隊共用；封存只是從清單隱藏，資料不會刪除。':'工程存在這台裝置的瀏覽器裡；要和團隊共用，請設定雲端同步。'}</p>
+  ${m==='drive'?'<div class="row"><button type="button" class="btn" data-act="gpick">開啟同事共用的工程檔</button></div>':''}`;
+  editing=null;if(!$('#dlg').open)$('#dlg').showModal()}
+
 /* ---------- data & sync dialog ---------- */
 let instEvt=null;
 function syncDialog(){
@@ -423,7 +466,7 @@ function syncDialog(){
     <dt>帳號</dt><dd>${d.user?esc(d.user.name)+'（'+esc(d.user.email)+'）':'未登入'}</dd>
     <dt>上次同步</dt><dd>${d.lastSync?esc(new Date(d.lastSync).toLocaleString('zh-TW')):'—'}${d.pending?`，${d.pending} 筆待上傳`:''}</dd></dl>
     ${d.error?`<p class="err">${esc(d.error)}</p>`:''}
-    <div class="row">${d.signedIn?'<button type="button" class="btn pri" data-act="gsync">立即同步</button>':'<button type="button" class="btn pri" data-act="gin">重新登入</button>'}<button type="button" class="btn" data-act="gswitch">切換資料檔</button>${d.signedIn?'<button type="button" class="btn" data-act="gout">登出</button>':''}</div>
+    <div class="row">${d.signedIn?'<button type="button" class="btn pri" data-act="gsync">立即同步</button>':'<button type="button" class="btn pri" data-act="gin">重新登入</button>'}<button type="button" class="btn" data-act="proj">切換工程</button>${d.signedIn?'<button type="button" class="btn" data-act="gout">登出</button>':''}</div>
     <p class="hint">在雲端硬碟中把這個檔案共用給同事並設為「編輯者」，同事在工作台登入後用「開啟團隊資料檔」選它即可。</p>`;
   $('#dform').innerHTML=`<header><h2>資料與同步</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><div class="sync">${h}
   <h2 style="margin-top:18px">備份與搬移</h2><div class="row"><button type="button" class="btn" data-act="jexp">匯出整個項目 JSON</button><label class="btn" for="jimp">匯入 JSON<input id="jimp" type="file" accept=".json,application/json" hidden></label></div>
@@ -447,7 +490,7 @@ function homeView(){
   const logged=log.some(r=>r.date===today());
   const P=progGrid();const bAvg=P.b.map((b,i)=>[b,Math.round(P.v[i].reduce((a,x)=>a+x,0)/P.v[i].length)]);
   const due=[...open.map(r=>({t:r.desc,s:r.loc,d:r.due,k:'iss',id:r.id,tag:r.due<today()?'逾期':r.status})),...task.filter(r=>r.status!=='已完成').map(r=>({t:r.name,s:r.zone+' '+r.bldg,d:r.due,k:'task',id:r.id,tag:r.due<today()?'逾期':r.status}))].sort((a,b)=>String(a.d).localeCompare(String(b.d))).slice(0,7);
-  return top('項目總覽')+`<div class="ttl"><h1>${esc(cfg().name)}</h1><button class="btn sm" data-act="proj">修改工程名稱</button></div><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
+  return top('項目總覽')+`<div class="ttl"><h1>${esc(cfg().name)}</h1><button class="btn sm" data-act="proj">切換 / 管理工程</button></div><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
   <div class="tiles"><div class="tile bad"><small>待閉合問題</small><div class="big">${open.length}<u>項</u></div></div>
   <div class="tile or"><small>逾期任務</small><div class="big">${over.length}<u>項</u></div></div>
   <div class="tile bl"><small>節點完成率</small><div class="big">${nt?Math.round(100*nd/nt):0}<u>%</u></div></div>
@@ -716,6 +759,12 @@ document.addEventListener('click',e=>{
   if(d.prc){prc=d.prc;pst=0;return render()}
   if(d.pst){pst=+d.pst;return render()}
   if(d.bt){BT=d.bt;return render()}
+  if(d.pj){$('#dlg').close('cancel');return switchProj(d.pj)}
+  if(d.pjrm){const id=d.pjrm,m=pmode();
+    if(m==='drive'){DRV.forget(id);toast('已從清單移除，雲端硬碟裡的檔案不受影響');return projDialog()}
+    const l=lsGet('ctw-projects',[]),p=l.find(x=>x.id===id),data=lsGet(lsKey(id),[]);lsSet('ctw-projects',l.filter(x=>x.id!==id));try{localStorage.removeItem(lsKey(id))}catch(e){}
+    projDialog();return toast('已刪除工程「'+(p&&p.name||'')+'」',()=>{lsSet('ctw-projects',lsGet('ctw-projects',[]).concat(p?[p]:[]));lsSet(lsKey(id),data);if($('#dlg').open)projDialog()})}
+  if(d.pjarch){const p=S.projects.find(x=>x.id===d.pjarch);if(S.db)S.db.collection('projects').doc(d.pjarch).set({name:p&&p.name||'',ts:Date.now(),by:S.me||'',archived:+d.v}).catch(()=>toast('沒有權限'));return}
   if(d.ckopen){chkOpen=d.ckopen;render();return $('#main .panel:nth-of-type(2)')?.scrollIntoView({behavior:'smooth'})}
   if(d.cell){const [i,j]=d.cell.split(',').map(Number);const g=progGrid();return askNum(`${g.b[i]}・${PROC[j]}`,g.v[i][j],v=>{put({id:'pgc'+i+'x'+j,mod:'pgc',i,j,v,title:`${g.b[i]}・${PROC[j]} ${v}%`});render()})}
   if(d.plan){const i=+d.plan,g=progGrid();return askNum(`${g.b[i]} 計劃完成率`,g.plan[i],v=>{put({id:'pgp'+i,mod:'pgp',i,v,title:`${g.b[i]} 計劃 ${v}%`});render()})}
@@ -730,14 +779,14 @@ document.addEventListener('click',e=>{
   if(a==='gnew')return drvDo(()=>DRV.createProject(cfg().name,S.items.map(x=>Object.assign({},x))),'已在雲端硬碟建立項目資料檔');
   if(a==='gpick')return drvDo(async()=>{$('#dlg').close('cancel');await DRV.pickProject()},'已開啟團隊資料檔');
   if(a==='glink'){const id=DRV.fileIdFromLink($('#glink').value);if(!id)return toast('看不懂這個連結');return drvDo(()=>DRV.openFile(id),'已開啟資料檔')}
-  if(a==='gswitch'){DRV.disconnect();return syncDialog()}
   if(a==='jexp')return saveFile(`土建工作台_${cfg().name}_${today()}.json`,JSON.stringify({app:'ctw',v:1,exportedAt:new Date().toISOString(),items:S.items},null,1));
   if(a==='pwa'){if(instEvt){instEvt.prompt();instEvt=null}return}
   if(a==='add')return openEdit(d.m);
   if(a==='addlog'){const ex=real('log').find(r=>r.date===today());return ex?openEdit('log',ex.id):openEdit('log',null,{date:today()})}
   if(a==='del'){const it=getOne(editing.id);$('#dlg').close('cancel');del(it.id);render();return toast('已刪除',()=>{put(it);render()})}
   if(a==='csv'){const m=d.m,rows=filtered(m);return saveFile(`${M[m].t}_${today()}.csv`,csv([M[m].f.map(f=>f.l),...rows.map(r=>M[m].f.map(f=>r[f.k]))]))}
-  if(a==='proj'){$('#dform').innerHTML=`<header><h2>修改工程名稱</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="pn">工程名稱<input id="pn" value="${esc(cfg().name)}" required></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="proj">儲存</button></div>`;editing=null;return $('#dlg').showModal()}
+  if(a==='proj')return projDialog();
+  if(a==='pjnew'){const n=$('#pnew').value.trim();if(!n){$('#pnew').focus();return toast('請輸入工程名稱')}$('#dlg').close('cancel');return newProj(n)}
   if(a==='week'){const w=dAdd(-7),all=list('iss'),nw=all.filter(r=>r.found>=w),cl=all.filter(r=>r.status==='已關閉'),op=all.filter(r=>r.status!=='已關閉'),od=op.filter(r=>r.due&&r.due<today());
     $('#rep').textContent=`${cfg().name} 現場問題週報（${w} 至 ${today()}）\n本週新增 ${nw.length} 項，累計已關閉 ${cl.length} 項，待閉合 ${op.length} 項，其中逾期 ${od.length} 項。\n\n待閉合問題：\n${op.map((r,i)=>`${i+1}. [${r.type}] ${r.desc}（${r.loc}）責任：${r.owner||'—'}，期限 ${r.due}${r.due<today()?'，已逾期':''}${r.note?'。進展：'+r.note:''}`).join('\n')||'無'}\n\n下週要求：逾期項 48 小時內閉合並附整改照片。`;return}
   if(a==='copyrep'){return navigator.clipboard.writeText($('#rep').textContent).then(()=>toast('已複製週報'),()=>toast('複製失敗，請手動選取'))}
@@ -760,7 +809,7 @@ document.addEventListener('click',e=>{
   if(a==='pprev'){pst=Math.max(0,pst-1);return render()}
   if(a==='pnext'){pst++;return render()}
 });
-$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg();put({id:'cfg',mod:'cfg',name:$('#pn').value.trim()||c.name});render()}});
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n);render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)safeRender()},50));
 $('#dlg').addEventListener('close',()=>setTimeout(()=>{if(S.pending)safeRender()},0));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-edit],tr[data-ckopen],td.cell'))e.target.click()});
@@ -785,13 +834,42 @@ go(location.hash.slice(1)||'home');
 
 /* ---------- Google Drive (GitHub version) ---------- */
 if(DRV){
-  DRV.onChange((items,info)=>{S.drv=info;if(info.fileId){S.items=items;S.mode='drive';S.me=info.user&&info.user.email||null;if(info.user)S.names[info.user.email]=info.user.name;saveLocal()}else if(S.mode==='drive')S.mode='local';
-    if($('#dlg').open&&$('.sync')){syncDialog();S.pending=true}else safeRender()});
+  DRV.onChange((items,info)=>{S.drv=info;if(info.fileId){S.items=items;S.mode='drive';S.me=info.user&&info.user.email||null;if(info.user)S.names[info.user.email]=info.user.name;const c=items.find(x=>x.id==='cfg');if(c&&c.name)DRV.setName(c.name)}else if(S.mode==='drive'){S.mode='local';S.items=lsGet(lsKey(S.pid),[])}
+    if($('#dlg').open&&$('.sync')){syncDialog();S.pending=true}else if($('#dlg').open&&$('#pnew')){projDialog();S.pending=true}else safeRender()});
   DRV.init(CFG);DRV.resume();
 }
 if(!IN_CLAUDE){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEvt=e;const b=$('#installBtn');b.hidden=false;b.textContent='安裝為 App';b.onclick=()=>{if(instEvt){instEvt.prompt();instEvt=null;b.hidden=true}}});
+}
+
+/* ---------- Claude.ai shared data: one collection per project ---------- */
+// keep the shared project list naming the project that is open (only when someone can write)
+function ensureIndex(){if(!S.db||S.ro||!S.projLoaded||S.mode!=='cloud')return;const c=getOne('cfg');if(!c||!c.name)return;
+  const p=S.projects.find(x=>x.id===S.pid);if(p&&p.name===c.name)return;
+  S.db.collection('projects').doc(S.pid).set({name:c.name,ts:Date.now(),by:S.me||'',archived:p?+!!p.archived:0}).catch(()=>{})}
+function cloudSub(){
+  const db=S.db;if(!db)return;
+  if(typeof S.unsub==='function')try{S.unsub()}catch(e){}
+  const pid=S.pid,col=db.collection(pid==='main'?'items':'pj/'+pid+'/items');S.col=col;
+  let first=true;
+  S.unsub=col.onSnapshot(async snap=>{
+    if(pid!==S.pid)return;
+    if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
+    const remote=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
+    if(first&&pid==='main'&&!remote.length&&S.owner&&!S.ro&&!(snap.metadata&&snap.metadata.fromCache)){
+      first=false;let mine=[];
+      try{if(S.me){const ps=await db.collection('data/users/'+S.me).get();mine=ps.docs.map(d=>Object.assign({},d.data(),{id:d.id}))}}catch(e){}
+      if(!mine.length)mine=S.items;
+      S.mode='cloud';
+      if(mine.length){for(const it of mine){if(S.me&&!it.by)it.by=S.me;try{await col.doc(it.id).set(clean(it))}catch(e){}}toast('已把你的資料搬到團隊共用空間')}
+      safeRender();return;
+    }
+    S.items=remote;first=false;S.mode='cloud';saveLocal();
+    const c=remote.find(x=>x.id==='cfg');if(c&&c.name&&S.pnames[pid]!==c.name){S.pnames[pid]=c.name;lsSet('ctw-pnames',S.pnames)}
+    ensureIndex();
+    safeRender();loadNames();
+  },()=>{if(pid===S.pid){S.col=null;S.mode='local';safeRender()}});
 }
 
 /* ---------- capabilities: cloud sync, downloads, desktop install ---------- */
@@ -806,21 +884,9 @@ if(!IN_CLAUDE){
     S.user=user;S.me=user?await user.id():null;
     const cw=user?await user.can('data.write'):null;S.ro=cw===false;document.body.classList.toggle('ro',S.ro);
     const owner=user?await user.isOwner():false;
-    S.col=db.collection('items');
-    let first=true;
-    S.col.onSnapshot(async snap=>{
-      if(snap.metadata&&snap.metadata.fromCache&&!snap.docs.length)return;
-      const remote=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));
-      if(first&&!remote.length&&owner&&!S.ro&&!(snap.metadata&&snap.metadata.fromCache)){
-        first=false;let mine=[];
-        try{if(S.me){const ps=await db.collection('data/users/'+S.me).get();mine=ps.docs.map(d=>Object.assign({},d.data(),{id:d.id}))}}catch(e){}
-        if(!mine.length)mine=S.items;
-        if(mine.length){for(const it of mine){if(S.me&&!it.by)it.by=S.me;try{await S.col.doc(it.id).set(clean(it))}catch(e){}}toast('已把你的資料搬到團隊共用空間')}
-        return;
-      }
-      S.items=remote;first=false;S.mode='cloud';saveLocal();
-      safeRender();loadNames();
-    },()=>{S.col=null;S.mode='local';safeRender()});
+    S.db=db;S.owner=owner;
+    db.collection('projects').onSnapshot(snap=>{S.projects=snap.docs.map(d=>Object.assign({},d.data(),{id:d.id}));S.projects.forEach(p=>{if(p.name)S.pnames[p.id]=p.name});lsSet('ctw-pnames',S.pnames);S.projLoaded=true;ensureIndex();if($('#dlg').open&&$('#pnew'))projDialog()},()=>{});
+    cloudSub();
   }catch(e){S.col=null}
 })();
 }
