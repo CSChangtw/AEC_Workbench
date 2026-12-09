@@ -44,6 +44,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 main{padding:20px max(3vw,16px) 48px;max-width:1280px;width:100%}
 .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .crumb{color:var(--mute);font-size:14px}
+.lnk{border:0;background:none;padding:0 2px;min-height:32px;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.lnk:hover{color:var(--or)}
+.ttl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:var(--mute)}
 .pill.on i{background:var(--ok)}
@@ -316,7 +319,7 @@ let view='home';
 function renderNav(){
   $('#nav').innerHTML=VIEWS.map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
   $('#bnav').innerHTML=BN.map(k=>`<button class="bn" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${VIEWS.find(v=>v[0]===k)[1].replace('工程量復核','工程量').replace('項目總覽','總覽')}</button>`).join('')+`<button class="bn" data-act="more" ${BN.includes(view)?'':'aria-current="page"'}>${svgI('more')}更多</button>`;
-  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
+  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('')+`<button class="nav" data-act="proj">${svgI('docs')}工程名稱</button><button class="nav" data-act="sync">${svgI('prog')}資料與同步</button>`;
   $('#projName').textContent=cfg().name;
 }
 const hm=ts=>{const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -333,7 +336,7 @@ const who=id=>id?(S.names[id]||(S.items.find(x=>x.by===id&&x.byName)||{}).byName
 async function loadNames(){if(!S.user)return;const ids=[...new Set(S.items.map(x=>x.by).filter(Boolean))];if(!ids.length)return;try{const ps=await S.user.profiles(ids);let ch=false;for(const i of ids){const n=ps[i]&&ps[i].name||'團隊成員';if(S.names[i]!==n){S.names[i]=n;ch=true}}if(ch)safeRender()}catch(e){}}
 const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 function safeRender(){const a=document.activeElement;if($('#dlg').open||(a&&a.matches('#main input,#main textarea,#main select'))){S.pending=true;return}S.pending=false;render()}
-function top(t){return `<div class="top"><span class="crumb">${esc(cfg().name)} / ${t}</span>${syncPill()}</div>`}
+function top(t){return `<div class="top"><span class="crumb"><button class="lnk" data-act="proj" title="修改工程名稱">${esc(cfg().name)}</button> / ${t}</span>${syncPill()}</div>`}
 
 /* ---------- generic module view ---------- */
 const flt={},q={};
@@ -444,7 +447,7 @@ function homeView(){
   const logged=log.some(r=>r.date===today());
   const P=progGrid();const bAvg=P.b.map((b,i)=>[b,Math.round(P.v[i].reduce((a,x)=>a+x,0)/P.v[i].length)]);
   const due=[...open.map(r=>({t:r.desc,s:r.loc,d:r.due,k:'iss',id:r.id,tag:r.due<today()?'逾期':r.status})),...task.filter(r=>r.status!=='已完成').map(r=>({t:r.name,s:r.zone+' '+r.bldg,d:r.due,k:'task',id:r.id,tag:r.due<today()?'逾期':r.status}))].sort((a,b)=>String(a.d).localeCompare(String(b.d))).slice(0,7);
-  return top('項目總覽')+`<h1>${esc(cfg().name)}</h1><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
+  return top('項目總覽')+`<div class="ttl"><h1>${esc(cfg().name)}</h1><button class="btn sm" data-act="proj">修改工程名稱</button></div><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
   <div class="tiles"><div class="tile bad"><small>待閉合問題</small><div class="big">${open.length}<u>項</u></div></div>
   <div class="tile or"><small>逾期任務</small><div class="big">${over.length}<u>項</u></div></div>
   <div class="tile bl"><small>節點完成率</small><div class="big">${nt?Math.round(100*nd/nt):0}<u>%</u></div></div>
@@ -718,6 +721,7 @@ document.addEventListener('click',e=>{
   if(d.plan){const i=+d.plan,g=progGrid();return askNum(`${g.b[i]} 計劃完成率`,g.plan[i],v=>{put({id:'pgp'+i,mod:'pgp',i,v,title:`${g.b[i]} 計劃 ${v}%`});render()})}
   if(d.ck!=null){const r=getOne(chkOpen);if(!r)return;const it=r.items[+d.ck];it.r=it.r===d.v?'':d.v;put(r);return render()}
   const a=d.act;if(!a)return;
+  if(a!=='more'&&t.closest('#sheet'))$('#sheet').classList.remove('open');
   if(a==='more')return $('#sheet').classList.toggle('open');
   if(a==='sync')return syncDialog();
   if(a==='gin')return drvDo(()=>DRV.signIn(),'已登入');
@@ -733,7 +737,7 @@ document.addEventListener('click',e=>{
   if(a==='addlog'){const ex=real('log').find(r=>r.date===today());return ex?openEdit('log',ex.id):openEdit('log',null,{date:today()})}
   if(a==='del'){const it=getOne(editing.id);$('#dlg').close('cancel');del(it.id);render();return toast('已刪除',()=>{put(it);render()})}
   if(a==='csv'){const m=d.m,rows=filtered(m);return saveFile(`${M[m].t}_${today()}.csv`,csv([M[m].f.map(f=>f.l),...rows.map(r=>M[m].f.map(f=>r[f.k]))]))}
-  if(a==='proj'){$('#dform').innerHTML=`<header><h2>項目設定</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="pn">項目名稱<input id="pn" value="${esc(cfg().name)}" required></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="proj">儲存</button></div>`;editing=null;return $('#dlg').showModal()}
+  if(a==='proj'){$('#dform').innerHTML=`<header><h2>修改工程名稱</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="pn">工程名稱<input id="pn" value="${esc(cfg().name)}" required></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="proj">儲存</button></div>`;editing=null;return $('#dlg').showModal()}
   if(a==='week'){const w=dAdd(-7),all=list('iss'),nw=all.filter(r=>r.found>=w),cl=all.filter(r=>r.status==='已關閉'),op=all.filter(r=>r.status!=='已關閉'),od=op.filter(r=>r.due&&r.due<today());
     $('#rep').textContent=`${cfg().name} 現場問題週報（${w} 至 ${today()}）\n本週新增 ${nw.length} 項，累計已關閉 ${cl.length} 項，待閉合 ${op.length} 項，其中逾期 ${od.length} 項。\n\n待閉合問題：\n${op.map((r,i)=>`${i+1}. [${r.type}] ${r.desc}（${r.loc}）責任：${r.owner||'—'}，期限 ${r.due}${r.due<today()?'，已逾期':''}${r.note?'。進展：'+r.note:''}`).join('\n')||'無'}\n\n下週要求：逾期項 48 小時內閉合並附整改照片。`;return}
   if(a==='copyrep'){return navigator.clipboard.writeText($('#rep').textContent).then(()=>toast('已複製週報'),()=>toast('複製失敗，請手動選取'))}
