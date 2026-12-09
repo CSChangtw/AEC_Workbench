@@ -34,15 +34,20 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand svg{flex:none}
 .brand b{display:block;font-size:17px;line-height:1.2}
 .brand small{color:var(--mute);font-size:13px}
-.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:start;font-size:15px}
+.ngrp{font-size:12px;letter-spacing:.08em;color:var(--mute);padding:14px 10px 4px;font-weight:500}
+.ngrp:first-child{padding-top:0}
+.nav{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;transition:background .15s;padding:0 10px;border:0;background:none;border-radius:8px;cursor:pointer;text-align:start;font-size:15px}
 .nav:hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.nav[aria-current=page]{background:var(--bg);color:var(--or);font-weight:700;box-shadow:0 0 0 1px var(--line)}
+.nav[aria-current=page]{background:var(--bg);color:var(--or);font-weight:700;box-shadow:0 0 0 1px var(--line),0 1px 3px rgb(0 0 0/.06)}
+.side .foot{display:flex;gap:6px;margin-top:8px}
+.side .foot .btn{flex:1;justify-content:center}
 .nav svg,.bn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .side .grow{flex:1}
-.proj{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;text-align:start;cursor:pointer;margin-top:10px}
+.proj{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 12px;text-align:start;cursor:pointer;margin-top:10px;font-weight:700;transition:border-color .15s}
+.proj:hover{border-color:var(--or)}
 .proj small{display:block;color:var(--mute);font-size:13px}
 main{padding:20px max(3vw,16px) 48px;max-width:1280px;width:100%}
-.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.top{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:15;margin:-20px calc(-1*max(3vw,16px)) 16px;padding:10px max(3vw,16px);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .crumb{color:var(--mute);font-size:14px}
 .lnk{border:0;background:none;padding:0 2px;min-height:32px;font:inherit;color:inherit;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
 .lnk:hover{color:var(--or)}
@@ -62,17 +67,22 @@ h2{font-size:19px;margin:0;font-weight:700}
 .sp{justify-content:space-between}
 .btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{border-color:var(--ink)}
+.btn:active,.chip:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:700}
 .btn.pri:hover{filter:brightness(1.08)}
 .btn.sm{min-height:36px;padding:0 12px;font-size:14px}
 .btn:focus-visible,.nav:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.cell:focus-visible,tr[data-edit]:focus-visible{outline:3px solid color-mix(in srgb,var(--or) 60%,transparent);outline-offset:1px}
 .chip{min-height:36px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:var(--bg)}
+.panel{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--bg);box-shadow:0 1px 2px rgb(0 0 0/.04)}
+.panel>h2:first-child,.panel>.row.sp:first-child h2{display:flex;align-items:center;gap:8px}
+.panel>h2:first-child::before,.panel>.row.sp:first-child h2::before{content:"";width:4px;height:1em;border-radius:2px;background:var(--or)}
+.search{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px 0 34px;background:var(--bg) no-repeat 10px 50%/16px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2387877f' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E");width:12em;font-size:16px}
 .panel+.panel,.panel+.grid2,.grid2+.panel,.tiles+.panel,.tiles+.grid2{margin-top:16px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin-bottom:16px}
-.tile{border-radius:12px;padding:14px 16px;background:var(--soft);border:1px solid var(--line)}
+.tile{border-radius:14px;padding:14px 16px;background:var(--soft);border:1px solid var(--line)}
 .tile small{color:var(--mute);font-size:14px;display:block}
 .tile .big{font-size:32px;font-weight:700;line-height:1.15}
 .tile .big u{text-decoration:none;font-size:15px;font-weight:500;margin-left:4px;font-family:"Noto Sans TC"}
@@ -91,7 +101,8 @@ th{text-align:start;font-weight:500;color:var(--mute);font-size:14px;border-bott
 td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
 td.n,th.n{text-align:right;white-space:nowrap;font-family:Barlow,sans-serif;font-variant-numeric:tabular-nums}
 tr[data-edit]{cursor:pointer}
-tr[data-edit]:hover td{background:var(--soft)}
+tr[data-edit]:hover td,tr[data-ckopen]:hover td{background:var(--soft)}
+tbody tr:last-child td{border-bottom:0}
 .nw{white-space:nowrap}
 .tag{display:inline-block;font-size:13px;padding:1px 9px;border-radius:99px;background:var(--soft);border:1px solid var(--line);white-space:nowrap}
 .tag.ok{background:var(--okS);color:var(--ok);border-color:transparent}
@@ -103,7 +114,7 @@ tr[data-edit]:hover td{background:var(--soft)}
 .prog{display:flex;align-items:center;gap:8px}
 .prog .bar{flex:1}
 .sample{font-size:13px;color:var(--mute);margin:8px 0 0}
-.empty{padding:28px;text-align:center;color:var(--mute)}
+.empty{padding:28px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px;margin-top:6px}
 /* quantity calculator */
 .calc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
 .calc .form{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -149,9 +160,10 @@ pre.rep{white-space:pre-wrap;background:var(--soft);border-radius:10px;padding:1
 /* dialog, toast */
 dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px));background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgb(0 0 0/.3)}
 dialog::backdrop{background:rgb(0 0 0/.4)}
-dialog form{padding:20px}
-dialog header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100vw - 32px)}
+dialog form{padding:0 20px 20px}
+dialog header{display:flex;justify-content:space-between;align-items:center;margin:0 -20px 14px;padding:16px 20px 12px;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.dfoot{position:sticky;bottom:0;margin:16px -20px -20px!important;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:0 8px 30px rgb(0 0 0/.25);display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100vw - 32px)}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--or);font-weight:700;cursor:pointer;min-height:36px}
 .bnav{display:none}
@@ -165,14 +177,22 @@ body.ro [data-act=add],body.ro [data-act=addlog],body.ro [data-act=ckgen],body.r
 .app{grid-template-columns:minmax(0,1fr)}
 .side{display:none}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{margin-left:min(-16px,calc(-1*env(safe-area-inset-left,0px)));margin-right:min(-16px,calc(-1*env(safe-area-inset-right,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--side);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
 .bn{border:0;background:none;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;cursor:pointer;color:var(--mute)}
+.bn svg{padding:3px 14px;width:52px!important;height:28px!important;border-radius:99px;box-sizing:border-box;transition:background .15s}
 .bn[aria-current=page]{color:var(--or);font-weight:700}
+.bn[aria-current=page] svg{background:var(--orS)}
 .sheet.open{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;position:fixed;left:8px;right:8px;bottom:calc(68px + env(safe-area-inset-bottom,0px));background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px;z-index:21;box-shadow:0 10px 40px rgb(0 0 0/.25)}
 .sheet .nav{flex-direction:column;justify-content:center;min-height:70px;font-size:13px;gap:4px;text-align:center}
 .grid2{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:600px){
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.tile{padding:10px 12px;border-radius:12px}.tile small{font-size:13px}.tile .big{font-size:24px}.tile .big u{font-size:13px;margin-left:2px}
+.qa{display:grid;grid-template-columns:1fr 1fr}.qa .btn{justify-content:center}
+dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:92dvh}
+.search{width:100%;flex:1}
+.panel>.row.sp>.row{width:100%}
 .form,.calc .form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 table{font-size:14px}th,td{padding:7px 5px}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px;text-align:end}.stack td::before{content:attr(data-l);color:var(--mute);text-align:start;flex:none}.stack td:empty{display:none}
@@ -181,8 +201,11 @@ table{font-size:14px}th,td{padding:7px 5px}
 .hero div{padding:10px}.hero u{font-size:13px}
 .fig{min-height:240px}
 }
-@media(prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}
+dialog[open]{animation:dlgIn .18s ease-out}@keyframes dlgIn{from{opacity:0;transform:translateY(12px)}}
+.sheet.open{animation:dlgIn .15s ease-out}}
 </style>
+<script>try{const t=localStorage.getItem('ctw-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
@@ -192,6 +215,7 @@ table{font-size:14px}th,td{padding:7px 5px}
     <nav id="nav"></nav>
     <div class="grow"></div>
     <button class="proj" data-act="proj"><small>目前工程・點此切換</small><span id="projName">濱江新城 A 區一期</span></button>
+    <div class="foot"><button class="btn sm" data-act="theme" id="themeBtn">外觀</button></div>
     <button class="btn sm" id="installBtn" hidden style="margin-top:8px">安裝為桌面應用</button>
   </aside>
   <main id="main" tabindex="-1"><p class="lede">載入中…</p></main>
@@ -231,6 +255,7 @@ log:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M4 9h16M9 2v4M15 
 mtg:'<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
 docs:'<path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 bim:'<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/>',
+sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
 more:'<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 
@@ -263,6 +288,7 @@ const M={
   f:[{k:'name',l:'構件 / 範圍',w:1,req:1},{k:'kind',l:'類型',o:['整體估算','梁','柱','板','牆']},{k:'params',l:'計算參數',w:1},{k:'conc',l:'混凝土 (m³)',t:'number'},{k:'rebar',l:'鋼筋 (t)',t:'number'},{k:'form',l:'模板 (m²)',t:'number'},{k:'date',l:'記錄日期',t:'date'},{k:'status',l:'復核狀態',o:['一致','需核對']}],
   cols:['name','params','conc','rebar','date','status']}
 };
+const GROUPS=[['','home'],['計算與檢查','qty chk proc'],['現場管理','iss prog node task log mtg'],['資料','docs bim']];
 const VIEWS=[['home','項目總覽'],['qty','工程量復核'],['chk','驗收清單'],['iss','現場問題'],['prog','進度看板'],['node','節點交付'],['task','分區任務'],['log','施工日誌'],['mtg','會議紀要'],['proc','施工工序'],['docs','工程資料'],['bim','BIM 模型']];
 const BN=['home','qty','chk','iss'];
 
@@ -302,7 +328,7 @@ const real=m=>S.items.filter(x=>x.mod===m);
 const list=m=>{const r=real(m);return r.length?r:(SAMPLE[m]||[])};
 const isSample=m=>!real(m).length&&(SAMPLE[m]||[]).length>0;
 const getOne=id=>S.items.find(x=>x.id===id);
-const cfg=()=>getOne('cfg')||{id:'cfg',mod:'cfg',name:'濱江新城 A 區一期'};
+const cfg=()=>getOne('cfg')||{id:'cfg',mod:'cfg',name:(S.mode==='drive'&&S.drv&&S.drv.fileName)||S.pnames[S.pid]||'濱江新城 A 區一期'};
 
 /* ---------- toast ---------- */
 let tT,undoFn=null;
@@ -321,10 +347,15 @@ const csv=rows=>rows.map(r=>r.map(v=>{v=String(v??'');return /[",\n]/.test(v)?'"
 
 /* ---------- chrome / nav ---------- */
 let view='home';
+const THEMES=[['','外觀：跟隨系統'],['light','外觀：淺色'],['dark','外觀：深色']];
+const themeIdx=()=>Math.max(0,THEMES.findIndex(t=>t[0]===(document.documentElement.dataset.theme||'')));
+function cycleTheme(){const t=THEMES[(themeIdx()+1)%3][0];if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;try{t?localStorage.setItem('ctw-theme',t):localStorage.removeItem('ctw-theme')}catch(e){}renderNav();toast(THEMES[themeIdx()][1])}
 function renderNav(){
-  $('#nav').innerHTML=VIEWS.map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('');
+  const nb=k=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${VIEWS.find(v=>v[0]===k)[1]}</button>`;
+  $('#nav').innerHTML=GROUPS.map(([g,ks])=>(g?`<div class="ngrp">${g}</div>`:'')+ks.split(' ').map(nb).join('')).join('');
+  $('#themeBtn').textContent=THEMES[themeIdx()][1];
   $('#bnav').innerHTML=BN.map(k=>`<button class="bn" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${VIEWS.find(v=>v[0]===k)[1].replace('工程量復核','工程量').replace('項目總覽','總覽')}</button>`).join('')+`<button class="bn" data-act="more" ${BN.includes(view)?'':'aria-current="page"'}>${svgI('more')}更多</button>`;
-  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('')+`<button class="nav" data-act="proj">${svgI('docs')}切換工程</button><button class="nav" data-act="sync">${svgI('prog')}資料與同步</button>`;
+  $('#sheet').innerHTML=VIEWS.filter(v=>!BN.includes(v[0])).map(([k,t])=>`<button class="nav" data-go="${k}" ${k===view?'aria-current="page"':''}>${svgI(k)}${t}</button>`).join('')+`<button class="nav" data-act="proj">${svgI('docs')}切換工程</button><button class="nav" data-act="sync">${svgI('prog')}資料與同步</button><button class="nav" data-act="theme">${svgI('sun')}${THEMES[themeIdx()][1]}</button>`;
   $('#projName').textContent=cfg().name;
 }
 const hm=ts=>{const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -384,7 +415,7 @@ function modView(m){
   }
   return top(D.t)+`<div class="row sp"><div><h1>${D.t}</h1><p class="lede">${D.d}</p></div></div>`+tiles+extra+
   `<section class="panel"><div class="row sp" style="margin-bottom:10px"><div class="row">${fopts.map(o=>`<button class="chip" data-flt="${esc(o)}" data-m="${m}" aria-pressed="${(flt[m]||'全部')===o}">${esc(o)}</button>`).join('')}</div>
-  <div class="row"><input type="search" id="q-${m}" placeholder="搜尋" value="${esc(q[m]||'')}" style="min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);width:11em;font-size:16px"><button class="btn" data-act="csv" data-m="${m}">匯出 CSV</button><button class="btn pri" data-act="add" data-m="${m}">新增</button></div></div>
+  <div class="row"><input type="search" class="search" id="q-${m}" placeholder="搜尋" aria-label="搜尋${D.t}" value="${esc(q[m]||'')}"><button class="btn" data-act="csv" data-m="${m}">匯出 CSV</button><button class="btn pri" data-act="add" data-m="${m}">新增</button></div></div>
   <div id="tb-${m}">${table(m,filtered(m))}</div>${isSample(m)?'<p class="sample">目前顯示的是示例資料，新增第一筆後自動隱藏；點任一行可編輯。</p>':''}</section>`;
 }
 
@@ -401,8 +432,8 @@ function openEdit(m,id,preset){
     else if(f.t==='area')ctl=`<textarea id="${id}" name="${f.k}">${v}</textarea>`;
     else ctl=`<input id="${id}" name="${f.k}" type="${f.t==='number'?'number':f.t==='date'?'date':'text'}" ${f.t==='number'?'step="any" inputmode="decimal"':''} value="${v}" ${f.req?'required':''}>`;
     return `<label class="f ${f.w?'w':''}" for="${id}">${f.l}${f.req?' *':''}${ctl}</label>`}).join('')}</div>
-  ${src&&src.by&&!src.sample?`<p class="hint" style="margin:12px 0 0">最後修改：${esc(who(src.by))}・${ago(src.ts)}</p>`:''}<div class="row sp" style="margin-top:16px">${editing.id?'<button type="button" class="btn" data-act="del">刪除</button>':'<span></span>'}<button class="btn pri" value="save">儲存</button></div>`;
-  $('#dlg').showModal();
+  ${src&&src.by&&!src.sample?`<p class="hint" style="margin:12px 0 0">最後修改：${esc(who(src.by))}・${ago(src.ts)}</p>`:''}<div class="row sp dfoot">${editing.id?'<button type="button" class="btn" data-act="del">刪除</button>':'<span></span>'}<button class="btn pri" value="save">儲存</button></div>`;
+  openDlg();
 }
 $('#dlg').addEventListener('close',()=>{
   if($('#dlg').returnValue!=='save'||!editing)return;
@@ -411,6 +442,10 @@ $('#dlg').addEventListener('close',()=>{
   put(it);toast('已儲存');render();
 });
 $('#dform').addEventListener('submit',e=>{const b=e.submitter;$('#dlg').returnValue=b&&b.value||'';});
+// Enter in a one-line field: do that field's action instead of the form's first button (which is 關閉)
+$('#dform').addEventListener('keydown',e=>{const t=e.target;if(e.key!=='Enter'||e.isComposing||t.tagName!=='INPUT'||t.type==='file')return;e.preventDefault();
+  const b=t.id==='pnew'?$('[data-act=pjnew]'):t.id==='glink'?$('[data-act=glink]'):t.id==='pn'?$('#dform button[value=proj]'):$('#dform button[value=save],#dform button[value=num]');if(b)b.click()});
+function openDlg(){const d=$('#dlg');d.returnValue='';if(!d.open)d.showModal()}
 
 /* ---------- projects (multiple 工程) ---------- */
 const LOCK=!!(DRV&&(CFG.admins||[]).some(x=>String(x).trim()));                 // config.js 指定了管理者：工程只能存在管理者的雲端硬碟
@@ -451,7 +486,7 @@ function projDialog(){
   ${!canCreate()?`<h2 style="margin-top:18px">新增工程</h2><p class="hint">${esc(lockMsg())}</p>`:`<h2 style="margin-top:18px">新增工程</h2><div class="form" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><label class="f" for="pnew">工程名稱<input id="pnew" placeholder="例如：2#樓 主體結構"></label><button type="button" class="btn pri" data-act="pjnew">建立</button></div>`}
   <p class="hint">${m==='drive'?'每個工程是雲端硬碟裡的一個資料檔，建立後在雲端硬碟共用給同事即可。'+(S.drv&&S.drv.signedIn?'':'建立前請先登入 Google 帳號。'):m==='cloud'?'所有工程都和團隊共用；封存只是從清單隱藏，資料不會刪除。':'工程存在這台裝置的瀏覽器裡；要和團隊共用，請設定雲端同步。'}</p>
   ${m==='drive'?'<div class="row"><button type="button" class="btn" data-act="gpick">開啟同事共用的工程檔</button></div>':''}`;
-  editing=null;if(!$('#dlg').open)$('#dlg').showModal()}
+  editing=null;openDlg()}
 
 /* ---------- data & sync dialog ---------- */
 let instEvt=null;
@@ -474,10 +509,10 @@ function syncDialog(){
   $('#dform').innerHTML=`<header><h2>資料與同步</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><div class="sync">${h}
   <h2 style="margin-top:18px">備份與搬移</h2><div class="row">${!LOCK||canCreate()?'<button type="button" class="btn" data-act="jexp">匯出整個項目 JSON</button>':''}<label class="btn" for="jimp">匯入 JSON<input id="jimp" type="file" accept=".json,application/json" hidden></label></div>
   ${instEvt?'<div class="row"><button type="button" class="btn" data-act="pwa">安裝為 App</button></div>':''}</div>`;
-  editing=null;if(!$('#dlg').open)$('#dlg').showModal();
+  editing=null;openDlg();
 }
 async function drvDo(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(e&&e.message||'操作失敗')}if($('#dlg').open&&$('.sync'))syncDialog()}
-function importJson(text){let j;try{j=JSON.parse(text)}catch(e){return toast('不是有效的 JSON 檔')}
+function importJson(text){if(S.ro)return toast('你目前只有檢視權限，不能匯入');let j;try{j=JSON.parse(text)}catch(e){return toast('不是有效的 JSON 檔')}
   const arr=Array.isArray(j)?j:j&&Array.isArray(j.items)?j.items:null;if(!arr)return toast('找不到 items 資料');
   let n=0;for(const x of arr){if(!x||!x.id||!x.mod||x.del)continue;const ex=getOne(x.id);if(ex&&(ex.ts||0)>=(x.ts||0))continue;putRaw(Object.assign({},x,{ts:x.ts||Date.now()}));n++}
   toast(`已匯入 ${n} 筆`);render()}
@@ -492,16 +527,16 @@ function homeView(){
   const nd=node.reduce((a,r)=>a+num(r.done),0),nt=node.reduce((a,r)=>a+num(r.total),0);
   const logged=log.some(r=>r.date===today());
   const P=progGrid();const bAvg=P.b.map((b,i)=>[b,Math.round(P.v[i].reduce((a,x)=>a+x,0)/P.v[i].length)]);
-  const due=[...open.map(r=>({t:r.desc,s:r.loc,d:r.due,k:'iss',id:r.id,tag:r.due<today()?'逾期':r.status})),...task.filter(r=>r.status!=='已完成').map(r=>({t:r.name,s:r.zone+' '+r.bldg,d:r.due,k:'task',id:r.id,tag:r.due<today()?'逾期':r.status}))].sort((a,b)=>String(a.d).localeCompare(String(b.d))).slice(0,7);
-  return top('項目總覽')+`<div class="ttl"><h1>${esc(cfg().name)}</h1><button class="btn sm" data-act="proj">切換 / 管理工程</button></div><p class="lede">${today()}，${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
+  const due=[...open.map(r=>({t:r.desc,s:r.loc,d:r.due,k:'iss',id:r.id,tag:r.due&&r.due<today()?'逾期':r.status})),...task.filter(r=>r.status!=='已完成').map(r=>({t:r.name,s:[r.zone,r.bldg].filter(Boolean).join(' '),d:r.due,k:'task',id:r.id,tag:r.due&&r.due<today()?'逾期':r.status}))].sort((a,b)=>String(a.d||'9999').localeCompare(String(b.d||'9999'))).slice(0,7);
+  return top('項目總覽')+`<div class="ttl"><h1>${esc(cfg().name)}</h1><button class="btn sm" data-act="proj">切換 / 管理工程</button></div><p class="lede">${today()}（週${'日一二三四五六'[new Date().getDay()]}），${open.length} 個問題待閉合，${over.length} 項任務逾期${logged?'，今日日誌已填寫':'，今日日誌尚未填寫'}。</p>
   <div class="tiles"><div class="tile bad"><small>待閉合問題</small><div class="big">${open.length}<u>項</u></div></div>
   <div class="tile or"><small>逾期任務</small><div class="big">${over.length}<u>項</u></div></div>
   <div class="tile bl"><small>節點完成率</small><div class="big">${nt?Math.round(100*nd/nt):0}<u>%</u></div></div>
   <div class="tile ok"><small>驗收清單</small><div class="big">${chk.length}<u>份</u></div></div>
   <div class="tile"><small>今日日誌</small><div class="big" style="font-size:24px">${logged?'已填寫':'未填寫'}</div></div></div>
-  <div class="row" style="margin-bottom:16px"><button class="btn pri" data-go="qty">計算工程量</button><button class="btn" data-act="add" data-m="iss">記錄現場問題</button><button class="btn" data-act="addlog">填寫今日日誌</button><button class="btn" data-go="chk">生成驗收清單</button></div>
+  <div class="row qa" style="margin-bottom:16px"><button class="btn pri" data-go="qty">計算工程量</button><button class="btn" data-act="add" data-m="iss">記錄現場問題</button><button class="btn" data-act="addlog">填寫今日日誌</button><button class="btn" data-go="chk">生成驗收清單</button></div>
   <div class="grid2"><section class="panel"><div class="row sp"><h2>近期到期</h2><button class="btn sm" data-go="iss">全部問題</button></div>
-  ${due.length?`<div class="scroll"><table class="stack"><thead><tr><th>事項</th><th>位置</th><th>期限</th><th>狀態</th></tr></thead><tbody>${due.map(r=>`<tr data-edit="${esc(r.id)}" data-m="${r.k}" tabindex="0"><td>${esc(r.t)}</td><td>${esc(r.s)}</td><td class="nw">${esc(r.d)}</td><td><span class="tag ${statusCls(r.tag)}">${esc(r.tag)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">沒有待辦事項</div>'}</section>
+  ${due.length?`<div class="scroll"><table class="stack"><thead><tr><th>事項</th><th>位置</th><th>期限</th><th>狀態</th></tr></thead><tbody>${due.map(r=>`<tr data-edit="${esc(r.id)}" data-m="${r.k}" tabindex="0"><td>${esc(r.t)}</td><td>${esc(r.s)}</td><td class="nw">${esc(r.d||'未定')}</td><td><span class="tag ${statusCls(r.tag)}">${esc(r.tag)}</span></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">沒有待辦事項</div>'}</section>
   <section class="panel"><div class="row sp"><h2>各樓棟平均進度</h2><button class="btn sm" data-go="prog">進度看板</button></div>
   ${bAvg.map(([b,v])=>`<div class="hb"><span>${esc(b)}</span><div class="bar"><i style="width:${v}%;background:var(--bl)"></i></div><span class="num">${v}%</span></div>`).join('')}
   ${actHtml()}<h2 style="margin-top:18px">節點交付</h2>${node.slice(0,4).map(r=>{const p=r.total?Math.round(100*r.done/r.total):0;return `<div class="hb"><span>${esc(r.name)}</span><div class="bar"><i style="width:${p}%;background:var(--ok)"></i></div><span class="num">${p}%</span></div>`}).join('')}</section></div>`;
@@ -613,7 +648,7 @@ function updBars(){const el=$('#bars');if(!el)return;
   updBarSum()}
 const saveBars=()=>sv('ctw-bars',BARS);
 function updQty(){
-  const r=qcalc(QV);
+  const r=qcalc(QV),spOpen=!!$('details.sp')?.open;
   $('#qhero').innerHTML=`<div><small>混凝土 ${esc(QV.gr)}</small><b>${fx(r.tot.v,1)}</b><u>m³</u></div><div><small>鋼筋</small><b>${fx(r.tot.r,1)}</b><u>t</u></div><div><small>模板</small><b>${fx(r.tot.f,0)}</b><u>m²</u></div>`;
   const tA=r.A*r.N,uv=tA?r.tot.v/tA:0,ur=tA?r.tot.r*1000/tA:0;
   const rows=[['柱',r.c],['梁',r.b],['板',r.s]];
@@ -624,6 +659,7 @@ function updQty(){
   <p class="hint" style="margin:10px 0 0">建築面積 <b class="num">${fx(tA,0)} m²</b>，柱 ${r.nc} 根/層，梁淨長 ${fx(r.Lb,1)} m/層。單方混凝土 <b class="num">${fx(uv,3)} m³/m²</b>（梁板柱常見約 0.20–0.35），單方含鋼 <b class="num">${fx(ur,1)} kg/m²</b>（梁板柱常見約 25–45）。</p>
   <p class="hint" style="margin:6px 0 0">${esc(QV.gr)} 參考材料：水泥 <b class="num">${fx(mx[0],1)} t</b>・砂 <b class="num">${fx(mx[1],1)} t</b>・石 <b class="num">${fx(mx[2],1)} t</b>・水 <b class="num">${fx(mx[3],1)} t</b>（按常見配合比估，以試驗室配合比為準）</p>
   ${splitHtml(r)}<div class="row" style="margin-top:12px"><button class="btn" data-act="qcsv">匯出計算表 CSV</button><button class="btn pri" data-act="qsave">存入復核記錄</button></div>`;
+  if(spOpen)$('details.sp').open=true;
   drawPlan(r);
 }
 let planRO=null;
@@ -692,13 +728,13 @@ function progView(){
   return top('進度看板')+`<h1>進度看板</h1><p class="lede">樓棟 × 工序完成率。點格子修改數值，實際完成率按工序平均自動計算。</p>
   <div class="tiles"><div class="tile bl"><small>計劃完成率</small><div class="big">${pa}<u>%</u></div></div><div class="tile ok"><small>實際完成率</small><div class="big">${aa}<u>%</u></div></div><div class="tile ${aa<pa?'bad':'ok'}"><small>偏差</small><div class="big">${aa-pa>0?'+':''}${aa-pa}<u>個百分點</u></div></div><div class="tile or"><small>落後樓棟</small><div class="big">${act.filter((a,i)=>a<g.plan[i]).length}<u>棟</u></div></div></div>
   <section class="panel"><div class="row sp"><h2>樓棟 × 工序熱力表（%）</h2><button class="btn sm" data-act="pcsv">匯出 CSV</button></div><div class="scroll" style="margin-top:10px"><table class="heat"><thead><tr><th>樓棟</th>${PROC.map(p=>`<th class="n">${p}</th>`).join('')}</tr></thead><tbody>
-  ${g.b.map((b,i)=>`<tr><td class="nw">${esc(b)}</td>${g.v[i].map((v,j)=>`<td class="cell" tabindex="0" data-cell="${i},${j}" style="background:${heatBg(v)};color:${v>60?'#fff':'var(--ink)'}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${g.sample?'<p class="sample">示例數據，修改任一格後保存為你的數據。</p>':''}</section>
+  ${g.b.map((b,i)=>`<tr><td class="nw">${esc(b)}</td>${g.v[i].map((v,j)=>`<td class="cell" tabindex="0" data-cell="${i},${j}" style="background:${heatBg(v)};color:${v>60?'var(--bg)':'var(--ink)'}">${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${g.sample?'<p class="sample">示例數據，修改任一格後保存為你的數據。</p>':''}</section>
   <section class="panel"><h2>樓棟進度跟蹤</h2><div class="scroll"><table class="stack"><thead><tr><th>樓棟</th><th class="n">計劃</th><th class="n">實際</th><th class="n">偏差</th><th>最慢工序</th><th>狀態</th></tr></thead><tbody>
   ${g.b.map((b,i)=>{const d=act[i]-g.plan[i],mn=Math.min(...g.v[i]);return `<tr><td>${esc(b)}</td><td class="n"><button class="btn sm" data-plan="${i}">${g.plan[i]}%</button></td><td class="n">${act[i]}%</td><td class="n" style="color:${d<0?'var(--bad)':'var(--ok)'}">${d>0?'+':''}${d}</td><td>${PROC[g.v[i].indexOf(mn)]}（${mn}%）</td><td><span class="tag ${d<=-4?'bad':d<0?'mid':'ok'}">${d<=-4?'需關注':d<0?'略落後':'正常'}</span></td></tr>`}).join('')}</tbody></table></div></section>`;
 }
 function askNum(title,val,cb){
-  $('#dform').innerHTML=`<header><h2>${esc(title)}</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="nv">完成率 (%)<input id="nv" type="number" min="0" max="100" inputmode="numeric" value="${val}"></label><div class="row sp" style="margin-top:16px"><span></span><button class="btn pri" value="num">儲存</button></div>`;
-  editing=null;numCb=cb;$('#dlg').showModal();$('#nv').select();
+  $('#dform').innerHTML=`<header><h2>${esc(title)}</h2><button class="btn sm" value="cancel" formnovalidate>關閉</button></header><label class="f" for="nv">完成率 (%)<input id="nv" type="number" min="0" max="100" inputmode="numeric" value="${val}"></label><div class="row sp dfoot"><span class="hint">0–100</span><button class="btn pri" value="num">儲存</button></div>`;
+  editing=null;numCb=cb;openDlg();$('#nv').select();
 }
 let numCb=null;
 $('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='num'&&numCb){const v=Math.max(0,Math.min(100,Math.round(num($('#nv').value))));numCb(v);numCb=null}});
@@ -748,7 +784,7 @@ function render(){
   else if(view==='proc')mn.innerHTML=procView();
   else if(M[view])mn.innerHTML=modView(view);
 }
-function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';view=v;$('#sheet').classList.remove('open');if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);render();window.scrollTo(0,0)}
+function go(v){if(!VIEWS.some(x=>x[0]===v))v='home';view=v;$('#sheet').classList.remove('open');if(location.hash!=='#'+v)history[location.hash?'pushState':'replaceState'](null,'','#'+v);render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 
 /* ---------- events ---------- */
@@ -776,6 +812,7 @@ document.addEventListener('click',e=>{
   if(a!=='more'&&t.closest('#sheet'))$('#sheet').classList.remove('open');
   if(a==='more')return $('#sheet').classList.toggle('open');
   if(a==='sync')return syncDialog();
+  if(a==='theme')return cycleTheme();
   if(a==='gin')return drvDo(()=>DRV.signIn(),'已登入');
   if(a==='gout'){DRV.signOut();return syncDialog()}
   if(a==='gsync')return drvDo(()=>DRV.syncNow());
@@ -789,11 +826,11 @@ document.addEventListener('click',e=>{
   if(a==='add')return openEdit(d.m);
   if(a==='addlog'){const ex=real('log').find(r=>r.date===today());return ex?openEdit('log',ex.id):openEdit('log',null,{date:today()})}
   if(a==='del'){const it=getOne(editing.id);$('#dlg').close('cancel');del(it.id);render();return toast('已刪除',()=>{put(it);render()})}
-  if(a==='csv'){const m=d.m,rows=filtered(m);return saveFile(`${M[m].t}_${today()}.csv`,csv([M[m].f.map(f=>f.l),...rows.map(r=>M[m].f.map(f=>r[f.k]))]))}
+  if(a==='csv'){const m=d.m,rows=filtered(m);if(isSample(m))return toast('目前只有示例資料，新增記錄後再匯出');if(!rows.length)return toast('沒有符合條件的記錄');return saveFile(`${M[m].t}_${today()}.csv`,csv([M[m].f.map(f=>f.l),...rows.map(r=>M[m].f.map(f=>r[f.k]))]))}
   if(a==='proj')return projDialog();
   if(a==='pjnew'){const n=$('#pnew').value.trim();if(!n){$('#pnew').focus();return toast('請輸入工程名稱')}$('#dlg').close('cancel');return newProj(n)}
   if(a==='week'){const w=dAdd(-7),all=list('iss'),nw=all.filter(r=>r.found>=w),cl=all.filter(r=>r.status==='已關閉'),op=all.filter(r=>r.status!=='已關閉'),od=op.filter(r=>r.due&&r.due<today());
-    $('#rep').textContent=`${cfg().name} 現場問題週報（${w} 至 ${today()}）\n本週新增 ${nw.length} 項，累計已關閉 ${cl.length} 項，待閉合 ${op.length} 項，其中逾期 ${od.length} 項。\n\n待閉合問題：\n${op.map((r,i)=>`${i+1}. [${r.type}] ${r.desc}（${r.loc}）責任：${r.owner||'—'}，期限 ${r.due}${r.due<today()?'，已逾期':''}${r.note?'。進展：'+r.note:''}`).join('\n')||'無'}\n\n下週要求：逾期項 48 小時內閉合並附整改照片。`;return}
+    $('#rep').textContent=`${cfg().name} 現場問題週報（${w} 至 ${today()}）\n本週新增 ${nw.length} 項，累計已關閉 ${cl.length} 項，待閉合 ${op.length} 項，其中逾期 ${od.length} 項。\n\n待閉合問題：\n${op.map((r,i)=>`${i+1}. [${r.type}] ${r.desc}（${r.loc}）責任：${r.owner||'—'}，期限 ${r.due||'未定'}${r.due&&r.due<today()?'，已逾期':''}${r.note?'。進展：'+r.note:''}`).join('\n')||'無'}\n\n下週要求：逾期項 48 小時內閉合並附整改照片。`;return}
   if(a==='copyrep'){return navigator.clipboard.writeText($('#rep').textContent).then(()=>toast('已複製週報'),()=>toast('複製失敗，請手動選取'))}
   if(a==='qreset'){QV=Object.assign({},QD);try{localStorage.removeItem('ctw-qty')}catch(e){}return render()}
   if(a==='qcsv'){const r=qcalc(QV);const rows=[['計算範圍',QV.qname],['X 向柱距',QV.qx],['Y 向柱距',QV.qy],['層數',r.N],['層高 m',QV.qh],['柱 b×h',QV.cb+'×'+QV.ch],['梁 b×h',QV.bb+'×'+QV.bh],['板厚',QV.st],['混凝土等級',QV.gr],[],['構件','混凝土 m³','鋼筋 t','模板 m²'],...[['柱',r.c],['梁',r.b],['板',r.s]].map(([n,o])=>[n,(o.v*r.N).toFixed(2),(o.r*r.N).toFixed(3),(o.f*r.N).toFixed(1)]),['合計',r.tot.v.toFixed(2),r.tot.r.toFixed(3),r.tot.f.toFixed(1)]];return saveFile(`工程量_${QV.qname}_${today()}.csv`,csv(rows))}
@@ -814,7 +851,7 @@ document.addEventListener('click',e=>{
   if(a==='pprev'){pst=Math.max(0,pst-1);return render()}
   if(a==='pnext'){pst++;return render()}
 });
-$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n,n!==c.name);render()}});
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){if(S.ro)return toast('你目前只有檢視權限');const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n,n!==c.name);render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)safeRender()},50));
 $('#dlg').addEventListener('close',()=>setTimeout(()=>{if(S.pending)safeRender()},0));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-edit],tr[data-ckopen],td.cell'))e.target.click()});

@@ -136,7 +136,7 @@
     opt = opt || {};
     opt.headers = Object.assign({ Authorization: 'Bearer ' + t }, opt.headers || {});
     const r = await fetch(url, opt);
-    if (r.status === 401) { st.token = null; st.tokenExp = 0; const e = new Error('Google 登入已過期，請點同步狀態重新登入'); e.needLogin = true; throw e; }
+    if (r.status === 401) { st.token = null; st.tokenExp = 0; try { sessionStorage.removeItem(KEY + '-t'); } catch (x) { /* ignore */ } const e = new Error('Google 登入已過期，請點同步狀態重新登入'); e.needLogin = true; throw e; }
     if (!r.ok) {
       let msg = r.status + '';
       try { const j = await r.json(); msg = (j.error && j.error.message) || msg; } catch (e) { /* ignore */ }
@@ -183,9 +183,10 @@
   /* ---------- sync ---------- */
   async function sync() {
     if (!st.fileId) return;
-    const fid = st.fileId;
+    const fid = st.fileId, P = st.pending;
     if (st.busy) { st.again = true; return; }
     st.busy = true; st.error = ''; emit();
+    const T = () => st.fileId === fid ? st : (st.files[fid] || {}); // where this file's state lives now
     try {
       const remote = toMap((await download(fid)).items);
       if (st.fileId !== fid) return;
@@ -199,19 +200,18 @@
       if (Object.keys(sending).length) {
         const merged = prune(mergeMaps(remote, sending));
         const res = await upload(fid, Object.values(merged));
-        st.version = res.version || null;
-        for (const id in sending) if (st.pending[id] === sending[id]) delete st.pending[id];
-        st.written = sending;
-        st.cache = merged;
+        for (const id in sending) if (P[id] === sending[id]) delete P[id];
+        const t = T(); t.version = res.version || null; t.cache = merged;
+        if (st.fileId === fid) st.written = sending;
         setTimeout(() => { if (st.fileId === fid) sync(); }, 4000); // confirm nobody overwrote us
       } else {
-        st.cache = remote;
-        try { st.version = (await meta(st.fileId)).version || st.version; } catch (e) { /* ignore */ }
+        T().cache = remote;
+        try { const v = (await meta(fid)).version; if (v) T().version = v; } catch (e) { /* ignore */ }
       }
-      st.lastSync = Date.now();
-      if (st.user && st.user.email && !st.acct) st.acct = st.user.email;
+      T().lastSync = Date.now();
+      if (st.fileId === fid && st.user && st.user.email && !st.acct) st.acct = st.user.email;
     } catch (e) {
-      st.error = e.needLogin ? e.message : e.status === 404 ? '找不到資料檔，或你沒有存取權。請用「開啟團隊資料檔」重新選擇。'
+      if (st.fileId === fid) st.error = e.needLogin ? e.message : e.status === 404 ? '找不到資料檔，或你沒有存取權。請用「開啟團隊資料檔」重新選擇。'
         : e.status === 403 ? '沒有寫入權限。請檔案擁有者在雲端硬碟中把你設為「編輯者」。'
         : (e.message || '同步失敗');
     } finally {
@@ -222,7 +222,10 @@
   let syncT = null;
   function schedule(ms) { clearTimeout(syncT); syncT = setTimeout(sync, ms == null ? 1200 : ms); }
   async function poll() {
-    if (!st.fileId || !st.token || Date.now() >= st.tokenExp || document.hidden) return;
+    if (st.fileId && st.token && Date.now() >= st.tokenExp) {
+      st.token = null; st.tokenExp = 0; st.error = 'Google 登入已過期（每次約 1 小時），點同步狀態重新登入；期間的修改會先存在這台裝置'; emit(); return;
+    }
+    if (!st.fileId || !st.token || document.hidden) return;
     try {
       const m = await meta(st.fileId);
       if (m.version && m.version !== st.version) schedule(0);
