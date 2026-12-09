@@ -1,5 +1,5 @@
 /* 離線快取：先走網路取得最新版本，斷網時用快取。只快取本站檔案，不碰 Google 的 API。 */
-const CACHE = 'ctw-v8';
+const CACHE = 'ctw-v9';
 const SHELL = ['./', './index.html', './config.js', './drive.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {

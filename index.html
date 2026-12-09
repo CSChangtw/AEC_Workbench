@@ -162,13 +162,15 @@ dialog{border:0;border-radius:14px;padding:0;width:min(640px,calc(100vw - 24px))
 dialog::backdrop{background:rgb(0 0 0/.4)}
 dialog form{padding:0 20px 20px}
 dialog header{display:flex;justify-content:space-between;align-items:center;margin:0 -20px 14px;padding:16px 20px 12px;position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.gate{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin:-20px calc(-1*max(3vw,16px)) 0;padding:10px max(3vw,16px);background:var(--orS);color:var(--ink);font-size:14px}
+.gate+.top{margin-top:0}
 .dfoot{position:sticky;bottom:0;margin:16px -20px -20px!important;padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line)}
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;box-shadow:0 8px 30px rgb(0 0 0/.25);display:none;gap:12px;align-items:center;z-index:50;max-width:calc(100vw - 32px)}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--or);font-weight:700;cursor:pointer;min-height:36px}
 .bnav{display:none}
 [hidden]{display:none!important}
-body.ro [data-act=add],body.ro [data-act=addlog],body.ro [data-act=ckgen],body.ro [data-act=qsave],body.ro [data-act=ssave],body.ro [data-act=del],body.ro [data-act=ckdel],body.ro [data-act=ckiss]{display:none}
+body.ro #dform button[value=save],body.ro #dform button[value=num],body.ro [data-act=bsave],body.ro [data-act=add],body.ro [data-act=addlog],body.ro [data-act=ckgen],body.ro [data-act=qsave],body.ro [data-act=ssave],body.ro [data-act=del],body.ro [data-act=ckdel],body.ro [data-act=ckiss]{display:none}
 .grid2>.panel{margin-top:0!important}
 .sheet{display:none}
 @media(min-width:900px){.toast{bottom:24px}}
@@ -322,8 +324,12 @@ const clean=o=>{const r={};for(const k in o)if(k!=='id'&&k!=='sample')r[k]=o[k];
 const putRaw=it=>{const i=S.items.findIndex(x=>x.id===it.id);if(i<0)S.items.push(it);else S.items[i]=it;saveLocal();
   if(S.col)S.col.doc(it.id).set(clean(it)).catch(()=>toast('雲端儲存失敗，已存於本機'));
   if(DRV&&DRV.active){const c=clean(it);c.id=it.id;DRV.put(c)}};
-const put=it=>{if(S.ro){toast('你目前只有檢視權限，請項目負責人把你設為貢獻者');return}it.ts=Date.now();if(S.me)it.by=S.me;if(S.mode==='drive'&&S.drv&&S.drv.user)it.byName=S.drv.user.name;putRaw(it)};
-const del=id=>{if(S.ro){toast('你目前只有檢視權限');return}S.items=S.items.filter(x=>x.id!==id);saveLocal();if(S.col)S.col.doc(id).delete().catch(()=>{});if(DRV&&DRV.active)DRV.del(id)};
+// 管理者鎖定時：沒登入、沒開啟管理者的工程檔，就只能檢視
+const gated=()=>LOCK&&!(S.drv&&S.drv.fileId);
+const gateMsg=()=>S.drv&&S.drv.signedIn?'請先開啟管理者共用給你的工程，才能新增或修改':'尚未登入：請先以 Google 帳號登入並開啟工程，才能新增或修改';
+const noWrite=()=>{if(S.ro){toast('你目前只有檢視權限，請項目負責人把你設為貢獻者');return true}if(gated()){toast(gateMsg());return true}return false};
+const put=it=>{if(noWrite())return;it.ts=Date.now();if(S.me)it.by=S.me;if(S.mode==='drive'&&S.drv&&S.drv.user)it.byName=S.drv.user.name;putRaw(it)};
+const del=id=>{if(noWrite())return;S.items=S.items.filter(x=>x.id!==id);saveLocal();if(S.col)S.col.doc(id).delete().catch(()=>{});if(DRV&&DRV.active)DRV.del(id)};
 const real=m=>S.items.filter(x=>x.mod===m);
 const list=m=>{const r=real(m);return r.length?r:(SAMPLE[m]||[])};
 const isSample=m=>!real(m).length&&(SAMPLE[m]||[]).length>0;
@@ -372,7 +378,9 @@ const who=id=>id?(S.names[id]||(S.items.find(x=>x.by===id&&x.byName)||{}).byName
 async function loadNames(){if(!S.user)return;const ids=[...new Set(S.items.map(x=>x.by).filter(Boolean))];if(!ids.length)return;try{const ps=await S.user.profiles(ids);let ch=false;for(const i of ids){const n=ps[i]&&ps[i].name||'團隊成員';if(S.names[i]!==n){S.names[i]=n;ch=true}}if(ch)safeRender()}catch(e){}}
 const ago=ts=>{const m=Math.round((Date.now()-ts)/60000);return m<1?'剛剛':m<60?m+' 分鐘前':m<1440?Math.round(m/60)+' 小時前':Math.round(m/1440)+' 天前'};
 function safeRender(){const a=document.activeElement;if($('#dlg').open||(a&&a.matches('#main input,#main textarea,#main select'))){S.pending=true;return}S.pending=false;render()}
-function top(t){return `<div class="top"><span class="crumb"><button class="lnk" data-act="proj" title="切換或修改工程">${esc(cfg().name)}</button> / ${t}</span>${syncPill()}</div>`}
+function gateBar(){if(!gated())return '';const sig=S.drv&&S.drv.signedIn;
+  return `<div class="gate"><span>🔒 ${sig?'已登入，請開啟管理者共用給你的工程後再新增或修改。':'目前只能檢視。工程資料只存在管理者的雲端硬碟，請先登入。'}</span><button class="btn sm pri" data-act="${sig?'sync':'gin'}">${sig?'開啟工程':'以 Google 帳號登入'}</button></div>`}
+function top(t){return gateBar()+`<div class="top"><span class="crumb"><button class="lnk" data-act="proj" title="切換或修改工程">${esc(cfg().name)}</button> / ${t}</span>${syncPill()}</div>`}
 
 /* ---------- generic module view ---------- */
 const flt={},q={};
@@ -436,7 +444,7 @@ function openEdit(m,id,preset){
   openDlg();
 }
 $('#dlg').addEventListener('close',()=>{
-  if($('#dlg').returnValue!=='save'||!editing)return;
+  if($('#dlg').returnValue!=='save'||!editing||noWrite())return;
   const {m}=editing;const fd=new FormData($('#dform'));const it={id:editing.id||uid(m),mod:m};
   M[m].f.forEach(f=>{let v=fd.get(f.k)??'';if(f.t==='number')v=v===''?'':num(v);it[f.k]=v});
   put(it);toast('已儲存');render();
@@ -512,7 +520,7 @@ function syncDialog(){
   editing=null;openDlg();
 }
 async function drvDo(fn,ok){try{await fn();if(ok)toast(ok)}catch(e){toast(e&&e.message||'操作失敗')}if($('#dlg').open&&$('.sync'))syncDialog()}
-function importJson(text){if(S.ro)return toast('你目前只有檢視權限，不能匯入');let j;try{j=JSON.parse(text)}catch(e){return toast('不是有效的 JSON 檔')}
+function importJson(text){if(noWrite())return;let j;try{j=JSON.parse(text)}catch(e){return toast('不是有效的 JSON 檔')}
   const arr=Array.isArray(j)?j:j&&Array.isArray(j.items)?j.items:null;if(!arr)return toast('找不到 items 資料');
   let n=0;for(const x of arr){if(!x||!x.id||!x.mod||x.del)continue;const ex=getOne(x.id);if(ex&&(ex.ts||0)>=(x.ts||0))continue;putRaw(Object.assign({},x,{ts:x.ts||Date.now()}));n++}
   toast(`已匯入 ${n} 筆`);render()}
@@ -775,6 +783,7 @@ function procView(){
 
 /* ---------- render ---------- */
 function render(){
+  document.body.classList.toggle('ro',!!(S.ro||gated()));
   renderNav();
   const mn=$('#main');
   if(view==='home')mn.innerHTML=homeView();
@@ -805,6 +814,7 @@ document.addEventListener('click',e=>{
     projDialog();return toast('已刪除工程「'+(p&&p.name||'')+'」',()=>{lsSet('ctw-projects',lsGet('ctw-projects',[]).concat(p?[p]:[]));lsSet(lsKey(id),data);if($('#dlg').open)projDialog()})}
   if(d.pjarch){const p=S.projects.find(x=>x.id===d.pjarch);if(S.db)S.db.collection('projects').doc(d.pjarch).set({name:p&&p.name||'',ts:Date.now(),by:S.me||'',archived:+d.v}).catch(()=>toast('沒有權限'));return}
   if(d.ckopen){chkOpen=d.ckopen;render();return $('#main .panel:nth-of-type(2)')?.scrollIntoView({behavior:'smooth'})}
+  if((d.cell||d.plan||d.ck!=null)&&noWrite())return;
   if(d.cell){const [i,j]=d.cell.split(',').map(Number);const g=progGrid();return askNum(`${g.b[i]}・${PROC[j]}`,g.v[i][j],v=>{put({id:'pgc'+i+'x'+j,mod:'pgc',i,j,v,title:`${g.b[i]}・${PROC[j]} ${v}%`});render()})}
   if(d.plan){const i=+d.plan,g=progGrid();return askNum(`${g.b[i]} 計劃完成率`,g.plan[i],v=>{put({id:'pgp'+i,mod:'pgp',i,v,title:`${g.b[i]} 計劃 ${v}%`});render()})}
   if(d.ck!=null){const r=getOne(chkOpen);if(!r)return;const it=r.items[+d.ck];it.r=it.r===d.v?'':d.v;put(r);return render()}
@@ -851,7 +861,7 @@ document.addEventListener('click',e=>{
   if(a==='pprev'){pst=Math.max(0,pst-1);return render()}
   if(a==='pnext'){pst++;return render()}
 });
-$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){if(S.ro)return toast('你目前只有檢視權限');const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n,n!==c.name);render()}});
+$('#dlg').addEventListener('close',()=>{if($('#dlg').returnValue==='proj'){if(noWrite())return;const c=cfg(),n=$('#pn').value.trim()||c.name;put({id:'cfg',mod:'cfg',name:n});rememberName(n,n!==c.name);render()}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)safeRender()},50));
 $('#dlg').addEventListener('close',()=>setTimeout(()=>{if(S.pending)safeRender()},0));
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('tr[data-edit],tr[data-ckopen],td.cell'))e.target.click()});
