@@ -416,7 +416,7 @@ $('#dform').addEventListener('submit',e=>{const b=e.submitter;$('#dlg').returnVa
 const pmode=()=>S.mode==='drive'||(DRV&&S.drv&&(S.drv.fileId||S.drv.signedIn))?'drive':S.mode==='cloud'?'cloud':'local';
 function projList(){
   const m=pmode();
-  if(m==='drive')return DRV.projects().map(p=>({id:p.id,name:p.name,cur:p.id===S.drv.fileId,sub:(p.lastSync?'同步於 '+new Date(p.lastSync).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步')+(p.pending?`・${p.pending} 筆待上傳`:'')}));
+  if(m==='drive')return DRV.projects().map(p=>({id:p.id,name:p.name,cur:p.id===S.drv.fileId,sub:(p.lastSync?'同步於 '+new Date(p.lastSync).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步')+(p.pending?`・${p.pending} 筆待上傳`:'')+(p.acct&&S.drv.user&&p.acct!==S.drv.user.email?`・用 ${p.acct} 開啟，目前帳號可能無法存取`:'')}));
   if(m==='cloud'){const l=S.projects.slice();if(!l.some(p=>p.id==='main'))l.unshift({id:'main',name:S.pnames.main||'原工程'});
     return l.map(p=>({id:p.id,name:p.id===S.pid?cfg().name:p.name,cur:p.id===S.pid,arch:!!p.archived,sub:p.ts?'更新於 '+new Date(p.ts).toLocaleDateString('zh-TW'):''}))}
   const l=lsGet('ctw-projects',[]);if(!l.some(p=>p.id==='main'))l.unshift({id:'main',name:S.pnames.main||cfg().name});

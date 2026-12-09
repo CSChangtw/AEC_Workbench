@@ -20,12 +20,12 @@
 
   /* ---------- persistence: one state per data file (= one project) ---------- */
   function stash() {
-    if (st.fileId) st.files[st.fileId] = { name: st.fileName, cache: st.cache, pending: st.pending, version: st.version, lastSync: st.lastSync };
+    if (st.fileId) st.files[st.fileId] = { name: st.fileName, cache: st.cache, pending: st.pending, version: st.version, lastSync: st.lastSync, acct: st.acct || '' };
   }
   function unstash(id) {
     const f = st.files[id] || {};
     st.fileId = id; st.fileName = f.name || ''; st.cache = f.cache || {}; st.pending = f.pending || {};
-    st.version = f.version || null; st.lastSync = f.lastSync || 0; st.written = {}; st.error = '';
+    st.version = f.version || null; st.lastSync = f.lastSync || 0; st.written = {}; st.error = ''; st.acct = f.acct || '';
   }
   function load() {
     try {
@@ -201,6 +201,7 @@
         try { st.version = (await meta(st.fileId)).version || st.version; } catch (e) { /* ignore */ }
       }
       st.lastSync = Date.now();
+      if (st.user && st.user.email && !st.acct) st.acct = st.user.email;
     } catch (e) {
       st.error = e.needLogin ? e.message : e.status === 404 ? '找不到資料檔，或你沒有存取權。請用「開啟團隊資料檔」重新選擇。'
         : e.status === 403 ? '沒有寫入權限。請檔案擁有者在雲端硬碟中把你設為「編輯者」。'
@@ -269,7 +270,7 @@
       await flush();
       const f = await createFile('土建工作台-' + name + '.json', items || []);
       stash(); unstash(f.id);
-      st.fileName = name; st.version = f.version || null; st.cache = toMap(items || []); st.lastSync = Date.now();
+      st.fileName = name; st.version = f.version || null; st.cache = toMap(items || []); st.lastSync = Date.now(); st.acct = st.user && st.user.email || '';
       persist(); emit(); return f;
     },
     async pickProject() {
@@ -296,7 +297,7 @@
       if (m.trashed) throw new Error('這個檔案在垃圾桶中');
       await download(id); // validates format
       if (st.fileId !== id) await flush();
-      if (st.fileId !== id) { stash(); unstash(id); }
+      if (st.fileId !== id) { stash(); unstash(id); st.acct = st.user && st.user.email || ''; }
       if (!st.fileName) st.fileName = (name || m.name || '').replace(/^土建工作台-|\.json$/g, '');
       persist(); await sync();
     },
@@ -307,7 +308,7 @@
     disconnect() { stash(); st.fileId = null; st.fileName = ''; st.cache = {}; st.pending = {}; st.written = {}; st.version = null; persist(); emit(); },
     projects() {
       stash();
-      return Object.keys(st.files).map(id => { const f = st.files[id]; return { id: id, name: f.name || '未命名工程', lastSync: f.lastSync || 0, pending: Object.keys(f.pending || {}).length }; });
+      return Object.keys(st.files).map(id => { const f = st.files[id]; return { id: id, name: f.name || '未命名工程', lastSync: f.lastSync || 0, pending: Object.keys(f.pending || {}).length, acct: f.acct || '' }; });
     },
     async switchTo(id) {
       if (!st.files[id] || id === st.fileId) return;
