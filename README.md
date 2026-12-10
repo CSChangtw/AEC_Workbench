@@ -1,5 +1,7 @@
 # AEC_Workbench 土建工程師工作台
 
+> 技術手冊（可安裝成 App、離線可讀）：[workbench_manual.html](https://cschangtw.github.io/aec_workbench/workbench_manual.html)
+
 給土建工程師日常使用的網頁工具：工程量復核、鋼筋按規格計算、驗收清單、現場問題、進度看板、節點交付、分區任務、施工日誌、會議紀要、施工工序、工程資料與 BIM 模型登記。
 
 - **程式**：放在 GitHub，用 GitHub Pages 發佈，電腦、手機、平板的瀏覽器都能用，也可以安裝成 App（PWA）。

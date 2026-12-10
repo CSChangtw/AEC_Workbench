@@ -1,0 +1,18 @@
+{
+  "id": "./workbench_manual.html",
+  "name": "Claude Code 開發部署土建工作台・技術手冊",
+  "short_name": "工作台手冊",
+  "description": "用 Claude Code 開發土建工作台、部署到 GitHub Pages 與 Google 雲端硬碟的技術手冊，離線可讀。",
+  "lang": "zh-Hant",
+  "start_url": "./workbench_manual.html",
+  "scope": "./workbench_manual.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f2328",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}
